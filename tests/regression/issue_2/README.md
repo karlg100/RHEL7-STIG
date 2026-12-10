@@ -1,7 +1,16 @@
 # User umask regression
 
-Run `python3 tests/regression/issue_2/test.py --container DISPOSABLE_CONTAINER`. Requirements are Ansible, PyYAML, the Podman connection collection and an unmounted disposable CentOS 7 container with Python.
+Run `python3 tests/regression/issue_2/test.py --container DISPOSABLE_CONTAINER`.
+Use Ansible, PyYAML, the Podman connection collection and a disposable CentOS 7
+container with Python and no host mounts. `--role /path/to/role` selects another
+revision for regression comparison.
 
-The actual RHEL-07-021040 task removes active user-level umask statements, following the DISA fix, so a compliant inherited umask is preserved. It does not establish the system-wide default. The regression covers multiple overrides, comments, files without overrides, permissions/ownership, disabled controls, check mode and an unchanged repeat run. The original task fails the permission-preservation assertion after applying mode 0077.
+The actual RHEL-07-021040 task neutralizes leading umask commands with
+`/usr/bin/true`, preserving shell structure and a compliant inherited umask. It
+does not establish the system-wide default. Native Bash parsing and execution
+cover conditional and loop bodies, line continuations and semicolon-separated
+trailing commands. Tests also cover multiple overrides, comments, unchanged
+files, permissions/ownership, disabled controls, check mode and repeat runs.
 
-Validated using CentOS 7.9 userspace and Ansible core 2.16.3. This is focused file-content testing, not full-role or login acceptance.
+Validated with CentOS 7.9 userspace and ansible-core 2.16.3. This checks selected
+file-content remediation, not full-role behavior or live login acceptance.
