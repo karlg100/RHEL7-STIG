@@ -7,7 +7,6 @@ The regression executes the actual home-result assignment and initialization-fil
 Cases cover all consumers together, each control individually, the non-disruptive umask control, disable gates and repeat runs. The original task order cannot populate the first expected list. Validated with CentOS 7.9 userspace and Ansible core 2.16.3; full-role convergence requires the separate home-lookup fix.
 
 The `RHEL-07-021040` tag-only regression executes both actual home producers and
-file discovery with Ansible tag filtering. A container-only `getent` executable
-returns passwd fixtures to isolate the independent lookup-command defect. No
-home or initialization-file facts are supplied for this case; both producers
-must execute, and repeated discovery must report no changes.
+file discovery with Ansible tag filtering. Real local passwd fixtures exercise the integrated account lookup. No home or
+initialization-file facts are supplied for this case; both producers must execute,
+and repeated discovery must report no changes.

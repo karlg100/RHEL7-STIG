@@ -168,8 +168,7 @@ with tempfile.TemporaryDirectory(prefix='rhel7-audit-only-') as temp:
 
     prepare(args.container)
     output = run('Normal pre/post audits use preinstalled content without setup',
-                 {'audit_only': False, 'run_audit': True, 'rhel7stig_dconf_available': False,
-                  'rhel7stig_has_dconf_command': False}, gather=True)
+                 {'audit_only': False, 'run_audit': True}, gather=True)
     assert 'clean_requirements_on_remove=1' in command(args.container, 'cat', '/etc/yum.conf')
     assert command(args.container, 'cat', '/opt/regression-audit/runs').count('\n') == 2
     assert command(args.container, 'cat', '/opt/regression-audit/continued') == 'continued\n'
