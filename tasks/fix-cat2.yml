@@ -147,15 +147,35 @@
 
 - name: "MEDIUM | RHEL-07-010063 | PATCH | The Red Hat Enterprise Linux operating system must disable the login screen user list for graphical user interfaces."
   block:
-      - name: "MEDIUM | RHEL-07-010063 | PATCH | The Red Hat Enterprise Linux operating system must disable the login screen user list for graphical user interfaces. | login_screen"
-        ansible.builtin.lineinfile:
-            path: /etc/dconf/db/local.d/00-login-screen
-            line: "{{ item }}"
-            mode: '0644'
-            create: true
+      - name: "MEDIUM | RHEL-07-010063 | PATCH | Create GDM configuration directories"
+        ansible.builtin.file:
+            path: "{{ item }}"
+            state: directory
+            mode: '0755'
         loop:
-            - [org/gnome/login-screen]
-            - disable-user-list=true
+            - /etc/dconf/db/gdm.d
+            - /etc/dconf/profile
+
+      - name: "MEDIUM | RHEL-07-010063 | PATCH | Disable the GDM user list"
+        ansible.builtin.copy:
+            dest: /etc/dconf/db/gdm.d/00-login-screen
+            content: |
+                [org/gnome/login-screen]
+                disable-user-list=true
+            mode: '0644'
+        notify: dconf update
+
+      - name: "MEDIUM | RHEL-07-010063 | AUDIT | Check for the legacy login-screen keyfile"
+        ansible.builtin.stat:
+            path: /etc/dconf/db/local.d/00-login-screen
+        register: rhel_07_010063_legacy_keyfile
+
+      - name: "MEDIUM | RHEL-07-010063 | PATCH | Repair the legacy section header without removing custom settings"
+        ansible.builtin.replace:
+            path: /etc/dconf/db/local.d/00-login-screen
+            regexp: "^\\['org/gnome/login-screen'\\]$"
+            replace: '[org/gnome/login-screen]'
+        when: rhel_07_010063_legacy_keyfile.stat.exists
         notify: dconf update
 
       - name: "MEDIUM | RHEL-07-010063 | PATCH | The Red Hat Enterprise Linux operating system must disable the login screen user list for graphical user interfaces. | gdm profile"
