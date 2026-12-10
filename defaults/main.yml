@@ -453,9 +453,9 @@ rhel7stig_time_service_configs:
           server 3.rhel.pool.ntp.org iburst maxpoll 10
     ntpd:
         conf: /etc/ntp.conf
-        lines:
-            - regexp: ^#?maxpoll
-              line: maxpoll 10
+        lines: []
+# RHEL-07-040500: maximum NTP polling exponent (3 through 16).
+rhel7stig_ntpd_maxpoll: 10
 
 # The firewall to be used
 rhel7stig_firewall_service: firewalld
