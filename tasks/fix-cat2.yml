@@ -2197,11 +2197,12 @@
       - disruption-high
 
 - name: "MEDIUM | RHEL-07-021040 | PATCH | The Red Hat Enterprise Linux operating system must set the umask value to 077 for all local interactive user accounts."
-  ansible.builtin.file:
+  ansible.builtin.replace:
       path: "{{ item }}"
-      mode: '077'
-      state: touch
-  changed_when: false
+      # Keep shell compound-command bodies and any following commands intact.
+      # An executable no-op also works in non-Bourne shell initialization files.
+      regexp: '^([ \t]*)umask(?=[ \t])'
+      replace: '\1/usr/bin/true'
   with_items:
       - "{{ rhel_07_stig_interactive_homedir_inifiles }}"
   when:
