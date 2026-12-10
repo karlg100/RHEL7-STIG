@@ -493,9 +493,66 @@
       - V-204414
       - pwquality
 
-- name: "MEDIUM | RHEL-07-010199 | PATCH |  The Red Hat Enterprise Linux operating system must be configured to prevent overwriting of custom authentication configuration settings by the authconfig utility."
+- name: "MEDIUM | RHEL-07-010199 | PATCH | Preserve custom PAM configuration from authconfig updates"
   block:
-      - name: "MEDIUM | RHEL-07-010199 | PATCH |  The Red Hat Enterprise Linux operating system must be configured to prevent overwriting of custom authentication configuration settings by the authconfig utility. | local file"
+      - name: "RHEL-07-010199 | Inspect PAM entry points without following links"
+        ansible.builtin.stat:
+            path: "{{ item }}"
+            follow: false
+        loop:
+            - /etc/pam.d/password-auth
+            - /etc/pam.d/system-auth
+        register: rhel_07_010199_entry_points
+
+      - name: "RHEL-07-010199 | Inspect authconfig-managed PAM files"
+        ansible.builtin.stat:
+            path: "{{ item }}-ac"
+            follow: false
+        loop:
+            - /etc/pam.d/password-auth
+            - /etc/pam.d/system-auth
+        register: rhel_07_010199_authconfig_files
+
+      - name: "RHEL-07-010199 | Validate existing PAM configuration before changing it"
+        ansible.builtin.assert:
+            that:
+                - item.0.stat.exists
+                - >-
+                    (item.0.stat.isreg | default(false)) or
+                    ((item.0.stat.islnk | default(false)) and
+                    item.0.stat.lnk_source in [item.0.item ~ '-ac', item.0.item ~ '-local'])
+                - >-
+                    (item.1.stat.isreg | default(false)) or
+                    (not item.1.stat.exists and (item.0.stat.isreg | default(false)))
+                - >-
+                    not ((item.0.stat.isreg | default(false)) and item.1.stat.exists) or
+                    item.0.stat.checksum == (item.1.stat.checksum | default(''))
+            fail_msg: >-
+                Review the existing PAM configuration for {{ item.0.item }}.
+                Refusing to replace an unexpected link or overwrite a different authconfig-managed file.
+        with_together:
+            - "{{ rhel_07_010199_entry_points.results }}"
+            - "{{ rhel_07_010199_authconfig_files.results }}"
+        loop_control:
+            label: "{{ item.0.item }}"
+
+      - name: "RHEL-07-010199 | Preserve regular PAM entry points as authconfig-managed files"
+        ansible.builtin.copy:
+            src: "{{ item.0.item }}"
+            dest: "{{ item.0.item }}-ac"
+            remote_src: true
+            mode: preserve
+            force: false
+        with_together:
+            - "{{ rhel_07_010199_entry_points.results }}"
+            - "{{ rhel_07_010199_authconfig_files.results }}"
+        loop_control:
+            label: "{{ item.0.item }}"
+        when:
+            - item.0.stat.isreg | default(false)
+            - not item.1.stat.exists
+
+      - name: "RHEL-07-010199 | Install custom PAM files"
         ansible.builtin.template:
             src: "{{ item }}.j2"
             dest: "/{{ item }}"
@@ -506,11 +563,12 @@
             - etc/pam.d/password-auth-local
             - etc/pam.d/system-auth-local
 
-      - name: "MEDIUM | RHEL-07-010199 | PATCH |  The Red Hat Enterprise Linux operating system must be configured to prevent overwriting of custom authentication configuration settings by the authconfig utility. | copy and symlink"
-        ansible.builtin.shell: "if [[ -f {{ item }} && ! -L {{ item }} ]]; then cp -p {{ item }} {{ item }}-ac; ln -sf {{ item }}-local {{ item }} && (exit 99); else (exit 98); fi"
-        changed_when: rhel_07_010199_changed.rc == 99
-        failed_when: rhel_07_010199_changed.rc not in [ 98, 99 ]
-        register: rhel_07_010199_changed
+      - name: "RHEL-07-010199 | Activate custom PAM files"
+        ansible.builtin.file:
+            src: "{{ item }}-local"
+            dest: "{{ item }}"
+            state: link
+            force: true
         loop:
             - /etc/pam.d/password-auth
             - /etc/pam.d/system-auth
