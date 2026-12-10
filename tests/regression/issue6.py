@@ -11,6 +11,22 @@ tasks=discovery+c.controls('tasks/fix-cat2.yml','RHEL-07-021020')+c.controls('ta
 facts=[{'mount':'/dev','device':'server:/first','fstype':'nfs','options':'rw,suid,exec,hard,_netdev'},
        {'mount':'/dev/shm','device':'server:/second','fstype':'nfs4','options':'rw,nosuid,noexec,vers=4.1'},
        {'mount':'/dev/pts','device':'local','fstype':'ext4','options':'rw'}]
+# Native Ansible tag selection must not activate the unselected sibling even
+# while both control variables retain their default true values.
+for tags, skip_tags, expected in [
+    (['RHEL-07-021020'], [], {'nosuid', 'exec'}),
+    (['RHEL-07-021021'], [], {'suid', 'noexec'}),
+    ([], ['RHEL-07-021021'], {'nosuid', 'exec'}),
+    ([], ['RHEL-07-021020'], {'suid', 'noexec'}),
+]:
+    c.write('/etc/fstab', '')
+    c.run(tasks, {'ansible_facts': {'mounts': facts}}, tags=tags, skip_tags=skip_tags)
+    rows = [line.split() for line in c.read('/etc/fstab').splitlines() if line.strip()]
+    first = next(row for row in rows if row[1] == '/dev')
+    options = set(first[3].split(','))
+    assert options & {'suid', 'nosuid', 'exec', 'noexec'} == expected, (tags, skip_tags, options)
+    print('Passed actual tag selection:', tags, skip_tags)
+
 for nosuid,noexec in [(True,True),(True,False),(False,True),(False,False)]:
     c.write('/etc/fstab','')
     c.exec('rm','-f','/tmp/mount-calls')
@@ -32,6 +48,9 @@ for nosuid,noexec in [(True,True),(True,False),(False,True),(False,False)]:
     assert 'vers=4.1' in second[3].split(',')
     calls=c.read('/tmp/mount-calls')
     assert 'remount' in calls
-    c.unchanged(c.run(tasks,values))
+    # A subsequent play gathers the options now active after remediation.
+    current = {row[1]: row[3] for row in lines}
+    repeat_values = dict(values, ansible_facts={'mounts': [dict(f, options=current.get(f['mount'], f['options'])) for f in facts]})
+    c.unchanged(c.run(tasks,repeat_values))
     assert c.read('/tmp/mount-calls')==calls
-print('PASS: NFS/NFS4 source/type/options, combined controls, exception gate, fstab repeat and disabled')
+print('PASS: real tag/skip-tag isolation, NFS/NFS4 records/options, combined controls, exception gate, refreshed-fact repeat and disabled')

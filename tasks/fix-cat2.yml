@@ -2074,15 +2074,11 @@
       path: "{{ item.mount }}"
       src: "{{ item.device }}"
       fstype: "{{ item.fstype }}"
-      opts: "{{ ((item.options.split(',') | reject('in', rhel7stig_nfs_conflicting_options) | list) + rhel7stig_nfs_required_options) | unique | join(',') }}"
+      opts: "{{ ((item.options.split(',') | reject('equalto', 'suid') | list) + ['nosuid']) | unique | join(',') }}"
       state: mounted
   with_items:
       - "{{ prelim_nfs_mounts }}"
-  vars:
-      # Merge both selected controls from the same fact snapshot so the second
-      # task cannot undo options enforced by the first one.
-      rhel7stig_nfs_required_options: "{{ (rhel_07_021020 | ternary(['nosuid'], [])) + (rhel_07_021021 | ternary(['noexec'], [])) }}"
-      rhel7stig_nfs_conflicting_options: "{{ (rhel_07_021020 | ternary(['suid'], [])) + (rhel_07_021021 | ternary(['exec'], [])) }}"
+  register: rhel_07_021020_mounts
   when:
       - rhel_07_021020
   tags:
@@ -2099,15 +2095,18 @@
       path: "{{ item.mount }}"
       src: "{{ item.device }}"
       fstype: "{{ item.fstype }}"
-      opts: "{{ ((item.options.split(',') | reject('in', rhel7stig_nfs_conflicting_options) | list) + rhel7stig_nfs_required_options) | unique | join(',') }}"
+      opts: "{{ ((rhel7stig_nfs_current_options.split(',') | reject('equalto', 'exec') | list) + ['noexec']) | unique | join(',') }}"
       state: mounted
   with_items:
       - "{{ prelim_nfs_mounts }}"
   vars:
-      # Merge both selected controls from the same fact snapshot so the second
-      # task cannot undo options enforced by the first one.
-      rhel7stig_nfs_required_options: "{{ (rhel_07_021020 | ternary(['nosuid'], [])) + (rhel_07_021021 | ternary(['noexec'], [])) }}"
-      rhel7stig_nfs_conflicting_options: "{{ (rhel_07_021020 | ternary(['suid'], [])) + (rhel_07_021021 | ternary(['exec'], [])) }}"
+      # Carry forward options actually applied by the preceding control. A
+      # disabled or tag-excluded control must not add its own mount option.
+      rhel7stig_nfs_current_options: >-
+          {{ (rhel_07_021020_mounts.results | default([]) |
+              rejectattr('skipped', 'defined') |
+              selectattr('item.mount', 'equalto', item.mount) |
+              map(attribute='opts') | first) | default(item.options) }}
   when:
       - rhel_07_021021
   tags:
