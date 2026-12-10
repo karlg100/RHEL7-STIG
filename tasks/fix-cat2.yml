@@ -4606,7 +4606,7 @@
       - name: "MEDIUM | RHEL-07-010341 | PATCH | The Red Hat Enterprise Linux operating system must restrict privilege elevation to authorized personnel. | Remove format 1"
         ansible.builtin.lineinfile:
             path: "{{ item }}"
-            regexp: 'ALL ALL=(ALL) ALL'
+            regexp: '^[ \t]*ALL[ \t]+ALL[ \t]*=[ \t]*\([ \t]*ALL[ \t]*\)[ \t]+ALL[ \t]*(?:#.*)?$'
             state: absent
             validate: '/usr/sbin/visudo -cf %s'
         with_items:
@@ -4616,7 +4616,7 @@
       - name: "MEDIUM | RHEL-07-010341 | PATCH | The Red Hat Enterprise Linux operating system must restrict privilege elevation to authorized personnel. | Remove format 2"
         ansible.builtin.lineinfile:
             path: "{{ item }}"
-            regexp: 'ALL\s+ALL=(ALL:ALL)\s+ALL'
+            regexp: '^[ \t]*ALL[ \t]+ALL[ \t]*=[ \t]*\([ \t]*ALL[ \t]*:[ \t]*ALL[ \t]*\)[ \t]+ALL[ \t]*(?:#.*)?$'
             state: absent
             validate: '/usr/sbin/visudo -cf %s'
         with_items:
