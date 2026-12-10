@@ -4603,20 +4603,38 @@
 
 - name: "MEDIUM | RHEL-07-910055 | PATCH | The Red Hat Enterprise Linux operating system must protect audit information from unauthorized read, modification, or deletion"
   block:
-      - name: "MEDIUM | RHEL-07-910055 | AUDIT | The Red Hat EnterpriseLinux operating system must protect audit information from unauthorized read, modification, or deletion | Get log files"
+      - name: "MEDIUM | RHEL-07-910055 | AUDIT | Read the configured audit log location"
+        ansible.builtin.slurp:
+            src: /etc/audit/auditd.conf
+        register: rhel_07_910055_audit_config
+
+      - name: "MEDIUM | RHEL-07-910055 | AUDIT | Parse the audit log path"
+        ansible.builtin.set_fact:
+            rhel_07_910055_log_paths: "{{ (rhel_07_910055_audit_config.content | b64decode) | regex_findall('(?im)^\\s*log_file\\s*=\\s*(/[^\\r\\n]+)') | map('trim') | list }}"
+
+      - name: "MEDIUM | RHEL-07-910055 | AUDIT | Require one absolute audit log path"
+        ansible.builtin.assert:
+            that:
+                - rhel_07_910055_log_paths | length == 1
+                - rhel_07_910055_log_paths[0] | basename | length > 0
+            fail_msg: "auditd.conf must define one absolute log_file path before audit log ownership can be remediated."
+
+      - name: "MEDIUM | RHEL-07-910055 | AUDIT | Find the active and rotated audit logs"
         ansible.builtin.find:
-            paths: /var/log/audit
+            paths: "{{ rhel_07_910055_log_paths[0] | dirname }}"
+            patterns:
+                - "{{ rhel_07_910055_log_paths[0] | basename }}"
+                - "{{ rhel_07_910055_log_paths[0] | basename }}.*"
+            file_type: file
         register: rhel_07_910055_audit_log_files
 
-      - name: "MEDIUM | RHEL-07-910055 | PATCH | The Red Hat EnterpriseLinux operating system must protect audit information from unauthorized read, modification, or deletion | Apply permissions"
+      - name: "MEDIUM | RHEL-07-910055 | PATCH | Apply ownership and remove excessive permissions"
         ansible.builtin.file:
             path: "{{ item.path }}"
             owner: root
             group: root
-            mode: '0600'
-        with_items:
-            - "{{ rhel_07_910055_audit_log_files.files }}"
-        when: item.mode is not search '(0[4,6]00)'
+            mode: 'u-x,g-rwx,o-rwx,a-s,a-t'
+        loop: "{{ rhel_07_910055_audit_log_files.files }}"
   when:
       - rhel_07_910055
   tags:
