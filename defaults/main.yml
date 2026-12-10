@@ -484,6 +484,9 @@ rhel7stig_ssh_kex: "{{ rhel7stig_fips_kex }}"
 # If not required, remove vsftpd.
 rhel7stig_vsftpd_required: false
 
+# RHEL-07-040820: retain libreswan when IPsec tunnels are explicitly authorized.
+rhel7stig_libreswan_required: false
+
 # RHEL-07-040500
 # If not required, remove tftp
 rhel7stig_tftp_required: false

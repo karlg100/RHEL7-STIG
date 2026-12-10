@@ -4361,7 +4361,7 @@
   vars:
       ansible_python_interpreter: "{{ python2_bin }}"
   when:
-      - "'libreswan' not in ansible_facts.packages"
+      - not rhel7stig_libreswan_required
       - rhel_07_040820
   tags:
       - RHEL-07-040820
