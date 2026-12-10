@@ -1,29 +1,76 @@
-Contributing to MindPoint Group Projects
-========================================
+Contributing to the RHEL 7 STIG Community Fork
+=============================================
+
+Use this repository's `issues <https://github.com/karlg100/RHEL7-STIG/issues>`_
+for questions, bug reports and feature requests. Submit pull requests to
+``karlg100/RHEL7-STIG:devel``. This fork is maintained independently of
+MindPoint Group / Ansible Lockdown.
 
 Rules
 -----
-1) All commits must be GPG signed (details in Signing section)
-2) All commits must have Signed-off-by (Signed-off-by: Joan Doe <joan.doe@email.com>) in the commit message (details in Signing section)
-3) All work is done in your own branch
-4) All pull requests go into the devel branch. There are automated checks for signed commits, signoff in commit message, and functional testing)
-5) Be open and nice to eachother
+1) Include a Signed-off-by trailer in each contribution commit to certify the DCO.
+2) Cryptographic commit signatures are optional.
+3) Work in a separate topic branch and link the relevant fork issue.
+4) Describe completed validation and any test-system checks still pending.
+5) Be respectful of other contributors.
 
-Workflow
---------
-- Your work is done in your own individual branch. Make sure to to Signed-off and GPG sign all commits you intend to merge
-- All community Pull Requests are into the devel branch. There are automated checks for GPG signed, Signed-off in commits, and functional tests before being approved. If your pull request comes in from outside of our repo, the pull request will go into a staging branch. There is info needed from our repo for our CI/CD testing.
-- Once your changes are merged and a more detailed review is complete, an authorized member will merge your changes into the main branch for a new release
+Preparing a change
+------------------
+Start a topic branch from this repository's ``devel`` branch. Contributors
+without write access can fork ``karlg100/RHEL7-STIG`` and submit their branch
+here. No upstream staging branch, private infrastructure or commercial support
+subscription is required.
 
-Signing your contribution
--------------------------
+Keep each pull request focused on one problem. Describe the current behavior,
+the resulting behavior and the relevant DISA STIG control IDs and benchmark
+revision. Preserve the original license and attribution. Keep public variable
+names and control identifiers compatible unless the change explicitly requires
+otherwise; explain any configuration migration existing deployments will need.
 
-We've chosen to use the Developer's Certificate of Origin (DCO) method
-that is employed by the Linux Kernel Project, which provides a simple
-way to contribute to MindPoint Group projects.
+The ``main`` branch holds the reviewed baseline for future community releases.
+Inherited tags and historical changelog headings are upstream history. A new
+community release must have its own reviewed scope and validation record.
 
-The process is to certify the below DCO 1.1 text
-::
+Validation
+----------
+The public workflow in ``.github/workflows/ci.yml`` runs on GitHub-hosted
+runners using read-only repository permissions. It is independent of the
+original project's AWS and self-hosted infrastructure. Check the workflow for
+the exact static validation performed. These checks do not establish functional
+acceptance or STIG compliance on RHEL 7 hosts.
+
+For behavior changes, record the role commit, controller and collection versions,
+target distribution/version, relevant settings and expected results. Apply the
+change on a representative disposable RHEL 7 system, verify the configuration
+against the affected DISA control, then repeat with the same inputs to assess
+idempotence. Explain tasks that still report changed or failed. Test applicable
+authentication, service, audit and reboot behavior; clearly mark any validation
+that remains pending.
+
+Review disabled-control behavior and avoid changing unrelated controls. A test
+that only repeats an implementation detail is not a substitute for checking the
+observable configuration and outcome. Use the smallest meaningful regression
+coverage for the change.
+
+See `README.md <README.md#validation>`_ for validation boundaries and
+`SUPPORT.md <SUPPORT.md>`_ for sanitized reporting. From a checkout,
+``ansible-playbook --syntax-check -i localhost, site.yml`` checks syntax without
+executing remediation. Running ``site.yml`` normally applies the role to the
+selected inventory; full-role check mode is unsupported.
+
+Keep CI dependency choices distinct from runtime compatibility claims. New
+controller or collection releases can be incompatible with the target's legacy
+Python. Keep third-party GitHub Actions pinned to full commit IDs and update
+any downloaded-tool checksums when changing versions.
+
+Developer's Certificate of Origin
+--------------------------------
+Contribution commits require a sign-off under the DCO 1.1. A sign-off is the
+contributor's certification below; it is distinct from a cryptographic Git
+signature. Maintainers review sign-off, and the workflow does not claim to
+enforce commit signatures.
+
+The process is to certify the following text::
 
     Developer's Certificate of Origin 1.1
 
@@ -50,17 +97,12 @@ The process is to certify the below DCO 1.1 text
         personal information I submit with it, including my sign-off) is
         maintained indefinitely and may be redistributed consistent with
         this project or the open source license(s) involved.
-::
 
-Then, when it comes time to submit a contribution, include the
-following text in your contribution commit message:
+Include the following trailer in each contribution commit message::
 
-::
+    Signed-off-by: Joan Doe <joan.doe@example.com>
 
-   Signed-off-by: Joan Doe <joan.doe@email.com>
-
-::
-
-This message can be entered manually, or if you have configured git
-with the correct `user.name` and `user.email`, you can use the `-s`
-option to `git commit` to automatically include the signoff message.
+With the correct ``user.name`` and ``user.email`` configured, ``git commit -s``
+adds the trailer. Contributors who choose to sign commits cryptographically
+can additionally use ``-S``; unsigned commits are accepted with the required
+DCO sign-off.

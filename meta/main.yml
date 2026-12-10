@@ -1,12 +1,12 @@
 ---
 galaxy_info:
-    author: "MindPoint Group"
-    description: "Apply the DISA RHEL 7 STIG"
-    company: "MindPoint Group"
+    author: "RHEL7-STIG community contributors; original role by MindPoint Group"
+    description: "Community-maintained remediation for the archived DISA RHEL 7 STIG"
+    company: "Community maintained"
     license: MIT
     role_name: rhel7_stig
-    namespace: mindpointgroup
-    min_ansible_version: 2.10.1
+    namespace: karlg100
+    min_ansible_version: '2.10.1'
     platforms:
         - name: EL
           versions:

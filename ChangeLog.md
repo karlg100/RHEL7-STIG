@@ -1,5 +1,17 @@
 # Changelog
 
+## Community development — unreleased
+
+- Establish independent community maintenance in [karlg100/RHEL7-STIG](https://github.com/karlg100/RHEL7-STIG), following the [Ubuntu 20.04 community fork](https://github.com/karlg100/UBUNTU20-STIG) model.
+- Rewrite ownership, installation, support and contribution guidance for this fork; retain the original MIT license, attribution and history.
+- Use `devel` for contributions and `main` for the reviewed baseline and future releases. Require DCO sign-off; cryptographic commit signatures are optional.
+- Document the legacy target/Python requirements, unsupported full-role check mode, inherited reboot behavior and separate upstream Goss audit integration.
+- Replace inherited cloud provisioning, self-hosted PR checks and automatic Galaxy publication with read-only static community CI. Update role metadata and remove commercial-support claims. Document the limits of static validation.
+
+The starting remediation code remains the upstream RHEL 7 STIG V3R15 baseline. Upstream release tag `2.0.0` identifies commit `b6df58de076e62ae6f34a24e1896aa9a6a924db5`; upstream `main` and `devel` had identical trees at fork creation. The historical version headings below are preserved as upstream wrote them and are separate from Git tags and future community release versions.
+
+No community release has been published. Initial findings from the review against DISA STIG are under review; control fixes and RHEL 7 host validation remain pending. This community setup change does not change remediation behavior or establish STIG compliance.
+
 ## 3.3 STIG V3R15 24th July 2024
 
 Product has now been sunset by STIG officiall last release

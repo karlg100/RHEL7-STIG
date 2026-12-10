@@ -1,0 +1,6 @@
+---
+blank_issues_enabled: true
+contact_links:
+  - name: Community support and reporting guidance
+    url: https://github.com/karlg100/RHEL7-STIG/blob/devel/SUPPORT.md
+    about: Read the fork's support scope and the information to include in a report.

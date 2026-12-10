@@ -44,8 +44,5 @@ benchparse/
 *xccdf.xml
 *.retry
 
-# GitHub Action/Workflow files
-.github/
-
 # Precommit exclusions
 .ansible/

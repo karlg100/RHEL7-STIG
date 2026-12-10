@@ -1,235 +1,137 @@
-# RHEL 7 DISA STIG
+# RHEL 7 DISA STIG — Community Fork
 
-## Configure a RHEL7 based system to be complaint with Disa STIG
+This repository is a community-maintained fork of [ansible-lockdown/RHEL7-STIG](https://github.com/ansible-lockdown/RHEL7-STIG). Ansible Lockdown / MindPoint Group no longer maintains the RHEL 7 role. Maintenance and contributions continue independently in [karlg100/RHEL7-STIG](https://github.com/karlg100/RHEL7-STIG), following the community approach used by [karlg100/UBUNTU20-STIG](https://github.com/karlg100/UBUNTU20-STIG).
 
-### RHEL7 is End-Of-Life
+The original authors and contributors remain credited. The [MIT license and original copyright notice](LICENSE) are preserved. This fork does not provide vendor support or extend operating-system support.
 
-This has now been archived by DISA STIG
+[![Community CI](https://github.com/karlg100/RHEL7-STIG/actions/workflows/ci.yml/badge.svg?branch=devel)](https://github.com/karlg100/RHEL7-STIG/actions/workflows/ci.yml)
+[![Stars](https://img.shields.io/github/stars/karlg100/RHEL7-STIG?label=Repo%20Stars&style=social)](https://github.com/karlg100/RHEL7-STIG)
+[![Issues](https://img.shields.io/github/issues-raw/karlg100/RHEL7-STIG?label=Open%20Issues)](https://github.com/karlg100/RHEL7-STIG/issues)
+[![Pull requests](https://img.shields.io/github/issues-pr/karlg100/RHEL7-STIG?label=Pull%20Requests)](https://github.com/karlg100/RHEL7-STIG/pulls)
+[![License](https://img.shields.io/github/license/karlg100/RHEL7-STIG?label=License)](LICENSE)
 
-#### This may require further testing if run a clean system
+## Benchmark and maintenance status
 
-This role is based on RHEL 7 DISA STIG: [Version 3, Rel 15 released on  July 24, 2024](https://dl.dod.cyber.mil/wp-content/uploads/stigs/zip/U_RHEL_7_V3R15_STIG.zip).
+The inherited role targets **DISA RHEL 7 STIG Version 3, Release 15**, dated July 24, 2024: [benchmark archive](https://dl.dod.cyber.mil/wp-content/uploads/stigs/zip/U_RHEL_7_V3R15_STIG.zip). DISA has retired this benchmark from active maintenance. Community maintenance addresses the role against that legacy benchmark; it does not establish compliance or replace an organization's assessment and exception process.
 
----
+The starting code is the upstream V3R15 baseline, whose `main` and `devel` trees matched when this fork was established. Upstream release tag `2.0.0` points to commit `b6df58de076e62ae6f34a24e1896aa9a6a924db5`. Inherited tags and historical changelog headings are upstream history, not community releases.
 
-![Org Stars](https://img.shields.io/github/stars/ansible-lockdown?label=Org%20Stars&style=social)
-![Stars](https://img.shields.io/github/stars/ansible-lockdown/RHEL7-STIG?label=Repo%20Stars&style=social)
-![Forks](https://img.shields.io/github/forks/ansible-lockdown/RHEL7-STIG?style=social)
-![followers](https://img.shields.io/github/followers/ansible-lockdown?style=social)
-[![Twitter URL](https://img.shields.io/twitter/url/https/twitter.com/AnsibleLockdown.svg?style=social&label=Follow%20%40AnsibleLockdown)](https://twitter.com/AnsibleLockdown)
+**No community release has been published yet.** Initial findings from review against the DISA STIG are under review, and remediation fixes remain pending. The initial community change establishes documentation, ownership and contribution infrastructure; it does not validate the inherited controls on RHEL 7 hosts. See [ChangeLog.md](ChangeLog.md) and [open issues](https://github.com/karlg100/RHEL7-STIG/issues) as this work progresses.
 
-![Discord Badge](https://img.shields.io/discord/925818806838919229?logo=discord)
+## Community support and contributions
 
-![Release Branch](https://img.shields.io/badge/Release%20Branch-Main-brightgreen)
-![Release Tag](https://img.shields.io/github/v/release/ansible-lockdown/RHEL7-STIG)
-![Release Date](https://img.shields.io/github/release-date/ansible-lockdown/RHEL7-STIG)
+Use [this fork's issues](https://github.com/karlg100/RHEL7-STIG/issues) for questions, bug reports and feature requests. Submit [pull requests](https://github.com/karlg100/RHEL7-STIG/pulls) targeting **`karlg100/RHEL7-STIG:devel`**. Community support is best effort, without a service-level commitment.
 
-[![Main Pipeline Status](https://github.com/ansible-lockdown/RHEL7-STIG/actions/workflows/main_pipeline_validation.yml/badge.svg?)](https://github.com/ansible-lockdown/RHEL7-STIG/actions/workflows/main_pipeline_validation.yml)
+See [SUPPORT.md](SUPPORT.md) for reporting guidance and [CONTRIBUTING.rst](CONTRIBUTING.rst) for the contribution workflow and Developer's Certificate of Origin. Contribution commits require a `Signed-off-by` trailer; cryptographic commit signatures are optional.
 
-[![Devel Pipeline Status](https://github.com/ansible-lockdown/RHEL7-STIG/actions/workflows/devel_pipeline_validation.yml/badge.svg?)](https://github.com/ansible-lockdown/RHEL7-STIG/actions/workflows/devel_pipeline_validation.yml)
-![Devel Commits](https://img.shields.io/github/commit-activity/m/ansible-lockdown/RHEL7-STIG/devel?color=dark%20green&label=Devel%20Branch%20Commits)
+## Before running the role
 
-![Issues Open](https://img.shields.io/github/issues-raw/ansible-lockdown/RHEL7-STIG?label=Open%20Issues)
-![Issues Closed](https://img.shields.io/github/issues-closed-raw/ansible-lockdown/RHEL7-STIG?label=Closed%20Issues&&color=success)
-![Pull Requests](https://img.shields.io/github/issues-pr/ansible-lockdown/RHEL7-STIG?label=Pull%20Requests)
+This is a remediation role. It changes authentication, boot, audit, networking, packages and other system configuration. Review the selected controls and defaults, retain recovery access, and test on a representative disposable system before using it on an existing host.
 
-![License](https://img.shields.io/github/license/ansible-lockdown/RHEL7-STIG?label=License)
+**Full-role check mode is unsupported.** A successful `--check` invocation does not establish that a normal run will succeed or that a host complies with the STIG. Validate compliance separately using the benchmark and assessment tooling required by your organization.
 
----
-
-## Looking for support?
-
-[Lockdown Enterprise](https://www.lockdownenterprise.com#GH_AL_RH7_stig)
-
-[Ansible support](https://www.mindpointgroup.com/cybersecurity-products/ansible-counselor#GH_AL_RH7_stig)
-
-### Community
-
-On our [Discord Server](https://www.lockdownenterprise.com/discord) to ask questions, discuss features, or just chat with other Ansible-Lockdown users
-
----
-
-Configure a RHEL 7 system to be DISA STIG compliant.
-Non-disruptive CAT I, CAT II, and CAT III findings will be corrected by default.
-Disruptive finding remediation can be enabled by setting `rhel7stig_disruption_high` to `true`.
-
-## Caution(s)
-
-This role **will make changes to the system** which may have unintended consequences. This is not an auditing tool but rather a remediation tool to be used after an audit has been conducted.
-
-Check Mode is not supported! The role will complete in check mode without errors, but it is not supported and should be used with caution. The RHEL7-STIG-Audit role or a compliance scanner should be used for compliance checking over check mode.
-
-This role was developed against a clean install of the Operating System. If you are implementing to an existing system please review this role for any site specific changes that are needed.
-
-To use release version please point to main branch and relevant release for the cis benchmark you wish to work with.
-
----
-
-## Updating
-
-Coming from a previous release.
-
-As with all releases and updates, It is suggested to test and align controls.
-This contains rewrites and ID reference changes as per STIG documentation.
-
-- The password hash
-  - If adopting grub password has to be supplied and variables updated.
-  - It no longer tries to create the hash.
-
-More information can be found in the [ChangeLog](./ChangeLog.md)
-
-## Auditing (new)
-
-This can be turned on or off within the defaults/main.yml file with the variable run_audit. The value is false by default, please refer to the wiki for more details.
-
-This is a much quicker, very lightweight, checking (where possible) config compliance and live/running settings.
-
-A new form of auditing has been develeoped, by using a small (12MB) go binary called [goss](https://github.com/aelsabbahy/goss) along with the relevant configurations to check. Without the need for infrastructure or other tooling.
-This audit will not only check the config has the correct setting but aims to capture if it is running with that configuration also trying to remove [false positives](https://www.mindpointgroup.com/blog/is-compliance-scanning-still-relevant/) in the process.
-
-Refer to
-
-- [RHEL7-STIG-Audit](https://github.com/ansible-lockdown/RHEL7-STIG-Audit).
-
-## Documentation
-
-- [Read The Docs](https://ansible-lockdown.readthedocs.io/en/latest/)
-- [Getting Started](https://www.lockdownenterprise.com/docs/getting-started-with-lockdown#GH_AL_RH7_stig)
-- [Customizing Roles](https://www.lockdownenterprise.com/docs/customizing-lockdown-enterprise#GH_AL_RH7_stig)
-- [Per-Host Configuration](https://www.lockdownenterprise.com/docs/per-host-lockdown-enterprise-configuration#GH_AL_RH7_stig)
-- [Getting the Most Out of the Role](https://www.lockdownenterprise.com/docs/get-the-most-out-of-lockdown-enterprise#GH_AL_RH7_stig)
+The inherited `rhel7stig_skip_reboot` default is `true`. Setting it to `false` enables the reboot task at the end of the role; that task is not gated on a detected need to reboot. Review bootloader, FIPS and audit changes when planning any required reboot.
 
 ## Requirements
 
-RHEL 7 or CentOS 7 - Other versions are not supported.
-Access to download or add the goss binary and content to the system if using auditing. options are available on how to get the content to the system.
+- A legacy RHEL 7 target, inventory, connectivity and privilege escalation. The role asserts the Red Hat OS family and major version `7`, then loads distribution-specific variables. It includes variable files for Red Hat, CentOS and Oracle Linux; those files do not establish a tested compatibility matrix for this community fork.
+- An Ansible controller and Python versions compatible with the selected Ansible and collection releases. The inherited minimum is **Ansible 2.10.1**, declared in [meta/main.yml](meta/main.yml) and [vars/main.yml](vars/main.yml). That minimum is not a claim that every newer controller supports the target's legacy Python.
+- Target Python and OS bindings required by the enabled tasks. Many inherited package and SELinux tasks explicitly use `python2_bin`, which defaults to `/bin/python2.7`; preliminary tasks also contain Python 3.6-specific handling. Validate the complete controller, collection and target-Python combination before deployment.
+- The `community.general`, `community.crypto` and `ansible.posix` collections declared in [meta/main.yml](meta/main.yml). The inherited `json_query` use also requires its collection plugin and the `jmespath` Python package on the controller.
+- Working package repositories appropriate to the target and its support entitlement. `rhel7stig_add_updated_repo` defaults to `false`; enabling it replaces a CentOS target's `/etc/yum.repos.d/CentOS-Base.repo` with the inherited archive configuration. Availability of legacy packages must be checked independently.
+- A site-selected bootloader password hash when the corresponding controls are enabled. Set `rhel7stig_bootloader_password_hash` rather than retaining its placeholder; `grub2-mkpasswd-pbkdf2` on a RHEL 7.9 test system can generate a hash. Review the connecting user's sudo/password requirements as well.
 
-## Dependencies
+## Install from the community repository
 
-The following packages must be installed on the controlling host/host where ansible is executed:
+Install this role directly from Git. Select a reviewed full commit ID from this fork until a community release is available, and record the matching dependency versions. Replace the placeholder before using this requirements file:
 
-- Python3 (preferred)
-- Ansible 2.9+
-- python2-passlib (or just passlib, if using python3)
-- python-lxml
-- python-xmltodict
-- python-jmespath
-
-Package 'python-xmltodict' is required if you enable the OpenSCAP tool installation and run a report. Packages python(2)-passlib and python-jmespath are required for tasks with custom filters or modules. These are all required on the controller host that executes Ansible.
-
-## Role Variables
-
-This role is designed that the end user should not have to edit the tasks themselves. All customizing should be done via the defaults/main.yml file or with extra vars within the project, job, workflow, etc.
-
-### Tags
-
-There are many tags available for added control precision. Each control has it's own set of tags noting the control number as well as what parts of the system that control addresses.
-
-Below is an example of the tag section from a control within this role. Using this example if you set your run to skip all controls with the tag dconf, this task will be skipped. The opposite can also happen where you run only controls tagged with dconf.
-
-```sh
-tags:
-      - RHEL-07-010060
-      - CAT2
-      - CCI-000056
-      - SRG-OS-000028-GPOS-00009
-      - SV-204396r880746_rule
-      - V-204396
-      - dconf
+```yaml
+roles:
+  - name: rhel7_stig
+    src: https://github.com/karlg100/RHEL7-STIG.git
+    scm: git
+    version: "REPLACE_WITH_REVIEWED_FULL_COMMIT_ID"
 ```
 
-## Example Audit Summary
-
-This is based on a vagrant image with selections enabled. e.g. No Gui iptables firewall
-
-Note: More tests are run during audit as we check config and running state.
-
 ```sh
-ok: [cent7_bios] => {
-    "msg": [
-        "The pre remediation results are: Count: 505, Failed: 214, Duration: 14.808s.",
-        "The post remediation results are: Count: 505, Failed: 34, Duration: 43.593s.",
-        "Full breakdown can be found in /opt",
-        ""
-    ]
-}
-  ]
-}
-PLAY RECAP ****************************************************************************************************************
-rhel7test         : ok=369  changed=192  unreachable=0  failed=0  skipped=125  rescued=0  ignored=0
+ansible-galaxy role install -r requirements.yml
 ```
 
-## Branches
+Install collections separately. The inherited [collections/requirements.yml](collections/requirements.yml) uses public Git repositories without version pins. For repeatable deployments, supply collection versions validated with your chosen controller and RHEL 7 target; do not treat the newest collection versions as automatically compatible.
 
-- **devel** - This is the default branch and the working development branch. Community pull requests will pull into this branch
-- **main** - This is the release branch
-- **reports** - This is a protected branch for our scoring reports, no code should ever go here
-- **gh_pages** - github pages
-- **all other branches** - Individual community member branches
+The role metadata identifies this fork as `karlg100.rhel7_stig`. This does **not** mean it has been published to Ansible Galaxy. Automatic Galaxy publication is not configured for the community fork.
 
-## Containers - Testing
+After reviewing and testing your configuration, use the installed role in a playbook such as:
 
-- system_is_container
+```yaml
+---
+- name: Apply the reviewed RHEL 7 STIG configuration
+  hosts: rhel7_test
+  become: true
+  roles:
+    - role: rhel7_stig
+```
 
-This is set to false by defaults/main.yml
-If discovered it is a container type or ansible_connection == docker it will convert to run to with with true.
-Some controls will skip is this is true as they are not applicable at all. Others runs a subset of controls found in vars/is_container.yml based on a vendor supplied un altered image.
+The repository's [site.yml](site.yml) applies the checkout as a role to all hosts selected by the supplied inventory. It performs remediation when run normally.
 
-**NON altered vendor image.**
+## Configure controls
 
-- container_vars_file: is_container.yml
+Use [defaults/main.yml](defaults/main.yml) as the configuration reference. Override settings in inventory, `group_vars`, `host_vars` or play variables so site configuration stays separate from the role source.
 
-This vars file runs controls are grouped into tags so if the container does later have ssh it could be re-enabled by loading an alternative vars file.
+The category switches `rhel7stig_cat1_patch`, `rhel7stig_cat2_patch` and `rhel7stig_cat3_patch` default to `true`. Individual `rhel_07_*` switches and task conditions also apply. `rhel7stig_disruption_high` and `rhel7stig_complexity_high` default to `false`; review the affected tasks before enabling either.
 
-### Please Be Aware
+The inherited `rhel7stig_audit_complex` and `rhel7stig_audit_disruptive` flags default to `true`. Some tasks therefore report `changed` to highlight manual-review or deferred work. Inspect the task and resulting configuration when assessing repeat-run changes rather than treating every `changed` result as a completed remediation.
 
-- This does set the single user password for grub this does need to be defined - You can create the hash on a RHEL 7.9 system using the command 'grub2-mkpasswd-pbkdf2'
-- Some controls make changes to sudo, please ensure a sudo password is set for the user and it is added to the way to run your playbook.
-
-## Community Contribution
-
-We encourage you (the community) to contribute to this role. Please read the rules below.
-
-- Your work is done in your own individual branch. Make sure to Signed-off and GPG sign all commits you intend to merge.
-- All community Pull Requests are pulled into the devel branch
-- Pull Requests into devel will confirm your commits have a GPG signature, Signed-off, and a functional test before being approved
-- Once your changes are merged and a more detailed review is complete, an authorized member will merge your changes into the main branch for a new release.
-
-## Pipeline Testing
-
-uses:
-
-- ansible-core 2.12
-- ansible collections - pulls in the latest version based on requirements file
-- runs the audit using the devel branch
-- This is an automated test that occurs on pull requests into devel
-
-## Known Issues
-
-None
-
-## Support
-
-This is a community project at its core and will be managed as such.
-
-If you would are interested in dedicated support to assist or provide bespoke setups
-
-- [Ansible Counselor](https://www.mindpointgroup.com/products/ansible-counselor-on-demand-ansible-services-and-consulting/)
-- [Try us out](https://engage.mindpointgroup.com/try-ansible-counselor)
-
-## Added Extras
+Category imports provide the case-sensitive tags `cat1`, `cat2` and `cat3`. Individual tasks also carry STIG identifiers and component tags. Tags do not override conditions and can omit supporting tasks. Inspect the selected task sequence before execution:
 
 ```sh
-pre-commit run
+ansible-playbook --list-tasks -i inventory.yml --tags RHEL-07-010060 site.yml
 ```
+
+## Optional Goss auditing
+
+The inherited role integrates with the separate upstream [ansible-lockdown/RHEL7-STIG-Audit](https://github.com/ansible-lockdown/RHEL7-STIG-Audit) repository and [Goss](https://github.com/goss-org/goss). This community fork does not own or maintain that audit repository.
+
+`run_audit` and `setup_audit` default to `false`. Audit configuration lives in [defaults/main.yml](defaults/main.yml), [vars/audit.yml](vars/audit.yml) and the [audit tasks](tasks/pre_remediation_audit.yml). The inherited defaults select Goss `v0.4.8` and the audit content ref `benchmark_v3r15`. Review the selected content and verify availability before enabling it.
+
+The current preliminary-task conditions require `setup_audit` as well as `run_audit` or `audit_only` to enter the pre-audit path. **Do not rely on `audit_only: true` alone to prevent remediation:** with the default `setup_audit: false`, the role skips the audit path and its stop-play task, then continues into enabled remediation categories. Even when the audit path is selected, setup can install packages and write audit content. Audit-only operation has not been qualified by the initial community baseline; review the task conditions and validate the complete configuration before use.
+
+Audit output is supporting evidence, not a certification of STIG compliance. Check the scanner version, content revision, exclusions and manual-review requirements against the benchmark used for your assessment.
+
+## Branches and releases
+
+- **`devel`** is the default development branch and the target for contributions.
+- **`main`** holds the reviewed baseline and is the branch for future community releases.
+- Topic branches contain individual changes and are proposed through pull requests into `devel`.
+
+Review the changelog, affected controls and defaults when adopting another revision. Pin a reviewed commit or, when available, a community release tag. Git release versions and DISA benchmark revisions are separate identifiers.
+
+## Validation
+
+Community validation is separate from the original Ansible Lockdown infrastructure. See [.github/workflows/ci.yml](.github/workflows/ci.yml) for the public workflow and its checks. It uses GitHub-hosted runners with read-only repository permissions; it requires no upstream AWS credentials or self-hosted runner.
+
+CI runs YAML lint, workflow validation with actionlint, an Ansible syntax check and Ansible lint. Its Python tools and collection versions are pinned in [.ci/requirements.txt](.ci/requirements.txt) and [.ci/collections.yml](.ci/collections.yml). Those pins define a static-check environment, not a supported runtime controller for RHEL 7 or its legacy Python.
+
+These checks do not execute the full role on a RHEL 7 host or establish convergence, idempotence, authentication, reboot or compliance acceptance. Any validation reported for a change must state exactly what ran and what remains pending.
+
+A non-executing syntax check from a checkout is:
+
+```sh
+ansible-playbook --syntax-check -i localhost, site.yml
+```
+
+Install compatible controller dependencies first. For behavior changes, use a representative disposable RHEL 7 system, verify the resulting configuration against the relevant DISA control, and repeat with the same inputs. Record the role commit, controller and collection versions, target version, settings and both runs' results. Containers alone do not validate boot, kernel, service or authentication behavior for a full host.
+
+Optional [pre-commit hooks](.pre-commit-config.yaml) provide additional local checks. Their scope and dependency versions are separate from the public workflow.
+
+## Known limitations and current work
+
+Initial DISA audit findings are under review; control fixes and host validation remain pending. The community setup change leaves inherited remediation behavior unchanged. Legacy operating-system and Python dependencies, unsupported full-role check mode, and the inherited audit integration need consideration when preparing a test environment.
+
+Report reproducible problems through [this fork's issue tracker](https://github.com/karlg100/RHEL7-STIG/issues), following [SUPPORT.md](SUPPORT.md). Include the relevant STIG control and benchmark revision so proposed fixes can be assessed against the same requirement.
 
 ## Credits
 
-This repo originated from work done by [Sam Doran](https://github.com/samdoran/ansible-role-stig)
+This repository originates from [Sam Doran's STIG role](https://github.com/samdoran/ansible-role-stig) and the work of MindPoint Group / Ansible Lockdown and its contributors, including Josh Springer, Daniel Shepherd, Bas Meijeri, James Cassell, Mike Renfro, DFed, George Nalen and Mark Bolwell.
 
-Massive thanks to the fantastic community and all its members.
-
-
-This includes a huge thanks and credit to the original authors and maintainers.
-
-- Josh Springer, Daniel Shepherd, Bas Meijeri, James Cassell, Mike Renfro, DFed, George Nalen, Mark Bolwell
+The community fork preserves that history and the [original license](LICENSE).
