@@ -21,130 +21,143 @@
   tags:
       - always
 
-- name: "Check password set for connecting user"
-  block:
-      - name: Capture current password state of connecting user"
-        ansible.builtin.shell: "grep {{ ansible_env.SUDO_USER }} /etc/shadow | awk -F: '{print $2}'"
-        changed_when: false
-        failed_when: false
-        check_mode: false
-        register: ansible_user_password_set
-
-      - name: "Assert that password set for {{ ansible_env.SUDO_USER }} and account not locked"
-        ansible.builtin.assert:
-            that: ansible_user_password_set.stdout | length != 0 and ansible_user_password_set.stdout != "!!"
-            fail_msg: "You have {{ sudo_password_rule }} enabled but the user = {{ ansible_env.SUDO_USER }} has no password set - It can break access"
-            success_msg: "You a password set for the {{ ansible_env.SUDO_USER }}"
-        vars:
-            sudo_password_rule: RHEL-07-010340  # pragma: allowlist secret
-  when:
-      - rhel_07_010340
-      - ansible_env.SUDO_USER is defined
-  tags:
-      - user_passwd
-
-- name: FIPS turned on
-  ansible.builtin.set_fact:
-      fips_value: '1'
-  when:
-      - rhel7stig_use_fips
-  tags:
-      - RHEL-07-021350
-
-- name: Check rhel7stig_bootloader_password_hash variable has been changed
-  ansible.builtin.assert:
-      that: rhel7stig_bootloader_password_hash != 'grub.pbkdf2.sha512.changethispassword'  # pragma: allowlist secret
-      msg: "This role will not be able to run single user password commands as rhel7stig_bootloader_password_hash variable has not been set. You can create the hash on a RHEL 7.9 system using the command 'grub2-mkpasswd-pbkdf2'"  # pragma: allowlist secret
-  when:
-      - rhel_07_010481 or
-        rhel_07_010482 or
-        rhel_07_010483 or
-        rhel_07_010491
-  tags:
-      - RHEL-07-010481
-      - RHEL-07-010482
-      - RHEL-07-010483
-      - RHEL-07-010491
-      - cat1
-
 - name: Include OS specific variables
   ansible.builtin.include_vars: "{{ ansible_distribution }}.yml"
   tags:
       - always
 
-- name: Update CentOS repo for packages - Use vaulted/archive URL - backup original
-  ansible.builtin.template:
-      src: etc/yum.repos.d/CentOS-Base.repo.j2
-      dest: /etc/yum.repos.d/CentOS-Base.repo
-      owner: root
-      group: root
-      mode: '0644'
-      backup: true
-  when:
-      - rhel7stig_add_updated_repo
-      - ansible_distribution == "CentOS"
-
-- name: Include prelim tasks
-  ansible.builtin.import_tasks:
-      file: prelim.yml
+- name: Run audit-only before remediation prerequisites
+  ansible.builtin.include_tasks:
+      file: audit_only_entry.yml
+      apply:
+          tags:
+              - always
+  when: audit_only
   tags:
-      - prelim_tasks
-      - run_audit
+      - always
 
-- name: Include CAT I patches
-  ansible.builtin.import_tasks:
-      file: fix-cat1.yml
-  when: rhel7stig_cat1_patch
-  tags:
-      - cat1
-      - high
+- name: Run remediation
+  when: not audit_only
+  block:
+      - name: "Check password set for connecting user"
+        block:
+            - name: Capture current password state of connecting user"
+              ansible.builtin.shell: "grep {{ ansible_env.SUDO_USER }} /etc/shadow | awk -F: '{print $2}'"
+              changed_when: false
+              failed_when: false
+              check_mode: false
+              register: ansible_user_password_set
 
-- name: Include CAT II patches
-  ansible.builtin.import_tasks:
-      file: fix-cat2.yml
-  when: rhel7stig_cat2_patch
-  tags:
-      - cat2
-      - medium
+            - name: "Assert that password set for {{ ansible_env.SUDO_USER }} and account not locked"
+              ansible.builtin.assert:
+                  that: ansible_user_password_set.stdout | length != 0 and ansible_user_password_set.stdout != "!!"
+                  fail_msg: "You have {{ sudo_password_rule }} enabled but the user = {{ ansible_env.SUDO_USER }} has no password set - It can break access"
+                  success_msg: "You a password set for the {{ ansible_env.SUDO_USER }}"
+              vars:
+                  sudo_password_rule: RHEL-07-010340  # pragma: allowlist secret
+        when:
+            - rhel_07_010340
+            - ansible_env.SUDO_USER is defined
+        tags:
+            - user_passwd
 
-- name: Include CAT III patches
-  ansible.builtin.import_tasks:
-      file: fix-cat3.yml
-  when: rhel7stig_cat3_patch
-  tags:
-      - cat3
-      - low
+      - name: FIPS turned on
+        ansible.builtin.set_fact:
+            fips_value: '1'
+        when:
+            - rhel7stig_use_fips
+        tags:
+            - RHEL-07-021350
 
-- name: Update auditd
-  ansible.builtin.template:
-      src: audit/99_auditd.rules.j2
-      dest: /etc/audit/rules.d/99_auditd.rules
-      owner: root
-      group: root
-      mode: '0600'
-  register: auditd_file
-  notify: restart auditd
-  when:
-      - update_audit_template
+      - name: Check rhel7stig_bootloader_password_hash variable has been changed
+        ansible.builtin.assert:
+            that: rhel7stig_bootloader_password_hash != 'grub.pbkdf2.sha512.changethispassword'  # pragma: allowlist secret
+            msg: "This role will not be able to run single user password commands as rhel7stig_bootloader_password_hash variable has not been set. You can create the hash on a RHEL 7.9 system using the command 'grub2-mkpasswd-pbkdf2'"  # pragma: allowlist secret
+        when:
+            - rhel_07_010481 or
+              rhel_07_010482 or
+              rhel_07_010483 or
+              rhel_07_010491
+        tags:
+            - RHEL-07-010481
+            - RHEL-07-010482
+            - RHEL-07-010483
+            - RHEL-07-010491
+            - cat1
 
-- name: flush handlers
-  ansible.builtin.meta: flush_handlers
+      - name: Update CentOS repo for packages - Use vaulted/archive URL - backup original
+        ansible.builtin.template:
+            src: etc/yum.repos.d/CentOS-Base.repo.j2
+            dest: /etc/yum.repos.d/CentOS-Base.repo
+            owner: root
+            group: root
+            mode: '0644'
+            backup: true
+        when:
+            - rhel7stig_add_updated_repo
+            - ansible_distribution == "CentOS"
 
-- name: Reboot system
-  ansible.builtin.reboot:
-  when:
-      - not rhel7stig_skip_reboot
+      - name: Include prelim tasks
+        ansible.builtin.import_tasks:
+            file: prelim.yml
+        tags:
+            - prelim_tasks
+            - run_audit
 
-- name: include post-remediation audit
-  ansible.builtin.import_tasks:
-      file: post_remediation_audit.yml
-  when:
-      - run_audit
+      - name: Include CAT I patches
+        ansible.builtin.import_tasks:
+            file: fix-cat1.yml
+        when: rhel7stig_cat1_patch
+        tags:
+            - cat1
+            - high
 
-- name: Show Audit Summary
-  ansible.builtin.debug:
-      msg: "{{ audit_results.split('\n') }}"
-  when:
-      - run_audit
-  tags:
-      - run_audit
+      - name: Include CAT II patches
+        ansible.builtin.import_tasks:
+            file: fix-cat2.yml
+        when: rhel7stig_cat2_patch
+        tags:
+            - cat2
+            - medium
+
+      - name: Include CAT III patches
+        ansible.builtin.import_tasks:
+            file: fix-cat3.yml
+        when: rhel7stig_cat3_patch
+        tags:
+            - cat3
+            - low
+
+      - name: Update auditd
+        ansible.builtin.template:
+            src: audit/99_auditd.rules.j2
+            dest: /etc/audit/rules.d/99_auditd.rules
+            owner: root
+            group: root
+            mode: '0600'
+        register: auditd_file
+        notify: restart auditd
+        when:
+            - update_audit_template
+
+      - name: flush handlers
+        ansible.builtin.meta: flush_handlers
+
+      - name: Reboot system
+        ansible.builtin.reboot:
+        when:
+            - not rhel7stig_skip_reboot
+
+      - name: include post-remediation audit
+        ansible.builtin.import_tasks:
+            file: post_remediation_audit.yml
+        when:
+            - run_audit
+
+      - name: Show Audit Summary
+        ansible.builtin.debug:
+            msg: "{{ audit_results.split('\n') }}"
+        when:
+            - run_audit
+        tags:
+            - run_audit
