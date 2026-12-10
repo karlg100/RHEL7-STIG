@@ -1,82 +1,97 @@
 ---
 
-- name: Pre Audit Setup | Setup the LE audit
-  when:
-      - setup_audit
-  tags:
-      - setup_audit
-  ansible.builtin.include_tasks:
-      file: LE_audit_setup.yml
-
-- name: Pre Audit Setup | Ensure {{ audit_conf_dir }} exists
-  ansible.builtin.file:
-      path: "{{ audit_conf_dir }}"
-      state: directory
-      mode: '0755'
-
-- name: Pre Audit Setup | If using git for content set up
-  when:
-      - audit_content == 'git'
+- name: Pre Audit Setup | Provision audit dependencies when requested
+  when: setup_audit
   block:
-      - name: Pre Audit Setup | Install git
-        when: ansible_distribution_major_version == '7'
-        ansible.builtin.package:
-            name: git
-            state: present
-        vars:
-            ansible_python_interpreter: "{{ python2_bin }}"
-
-      - name: Pre Audit Setup | Retrieve audit content files from git
-        ansible.builtin.git:
-            repo: "{{ audit_file_git }}"
-            dest: "{{ audit_conf_dir }}"
-            version: "{{ audit_git_version }}"
-
-- name: Pre Audit Setup | Copy to audit content files to server
-  when:
-      - audit_content == 'copy'
-  ansible.builtin.copy:
-      src: "{{ audit_conf_source }}"
-      dest: "{{ audit_conf_dest }}"
-      mode: preserve
-
-- name: Pre Audit Setup | Unarchive audit content files on server
-  when:
-      - audit_content == 'archive'
-  ansible.builtin.unarchive:
-      src: "{{ audit_conf_source }}"
-      dest: "{{ audit_conf_dest }}"
-
-- name: Pre Audit Setup | Get audit content from url
-  when:
-      - audit_content == 'get_url'
-  ansible.builtin.unarchive:
-      src: "{{ audit_conf_source }}"
-      dest: "{{ audit_conf_dest }}/{{ benchmark }}-Audit"
-      remote_src: "{{ ( audit_conf_source is contains ('http'))| ternary(true, false ) }}"
-      extra_opts: "{{ (audit_conf_source is contains ('github')) | ternary('--strip-components=1', [] ) }}"
-
-- name: Pre Audit Setup | Check Goss is available
-  when:
-      - run_audit
-  block:
-      - name: Pre Audit Setup | Check for goss file
-        ansible.builtin.stat:
-            path: "{{ audit_bin }}"
-        register: goss_available
-
-      - name: Pre Audit Setup | If audit ensure goss is available
+      - name: Pre Audit Setup | Setup the LE audit
         when:
-            - not goss_available.stat.exists
-        ansible.builtin.assert:
-            msg: "Audit has been selected: unable to find goss binary at {{ audit_bin }}"
+            - setup_audit
+        tags:
+            - setup_audit
+        ansible.builtin.import_tasks: LE_audit_setup.yml
+
+      - name: Pre Audit Setup | Ensure {{ audit_conf_dir }} exists
+        ansible.builtin.file:
+            path: "{{ audit_conf_dir }}"
+            state: directory
+            mode: '0755'
+
+      - name: Pre Audit Setup | If using git for content set up
+        when:
+            - audit_content == 'git'
+        block:
+            - name: Pre Audit Setup | Install git
+              when: ansible_distribution_major_version == '7'
+              ansible.builtin.package:
+                  name: git
+                  state: present
+              vars:
+                  ansible_python_interpreter: "{{ python2_bin }}"
+
+            - name: Pre Audit Setup | Retrieve audit content files from git
+              ansible.builtin.git:
+                  repo: "{{ audit_file_git }}"
+                  dest: "{{ audit_conf_dir }}"
+                  version: "{{ audit_git_version }}"
+
+      - name: Pre Audit Setup | Copy to audit content files to server
+        when:
+            - audit_content == 'copy'
+        ansible.builtin.copy:
+            src: "{{ audit_conf_source }}"
+            dest: "{{ audit_conf_dest }}"
+            mode: preserve
+
+      - name: Pre Audit Setup | Unarchive audit content files on server
+        when:
+            - audit_content == 'archive'
+        ansible.builtin.unarchive:
+            src: "{{ audit_conf_source }}"
+            dest: "{{ audit_conf_dest }}"
+
+      - name: Pre Audit Setup | Get audit content from url
+        when:
+            - audit_content == 'get_url'
+        ansible.builtin.unarchive:
+            src: "{{ audit_conf_source }}"
+            dest: "{{ audit_conf_dest }}/{{ benchmark }}-Audit"
+            remote_src: "{{ ( audit_conf_source is contains ('http'))| ternary(true, false ) }}"
+            extra_opts: "{{ (audit_conf_source is contains ('github')) | ternary('--strip-components=1', [] ) }}"
+
+- name: Pre Audit Setup | Check installed audit dependencies
+  ansible.builtin.stat:
+      path: "{{ item }}"
+      follow: true
+  loop:
+      - "{{ audit_bin }}"
+      - "{{ audit_conf_dir }}/run_audit.sh"
+      - "{{ audit_conf_dir }}/goss.yml"
+      - "{{ audit_vars_path | dirname }}"
+      - "{{ audit_log_dir }}"
+  register: audit_dependencies
+
+- name: Pre Audit Setup | Require usable audit dependencies
+  ansible.builtin.assert:
+      that:
+          - audit_dependencies.results[0].stat.isreg | default(false)
+          - audit_dependencies.results[0].stat.executable | default(false)
+          - audit_dependencies.results[1].stat.isreg | default(false)
+          - audit_dependencies.results[1].stat.executable | default(false)
+          - audit_dependencies.results[2].stat.isreg | default(false)
+          - audit_dependencies.results[3].stat.isdir | default(false)
+          - audit_dependencies.results[4].stat.isdir | default(false)
+      fail_msg: >-
+          Audit requires an executable binary at {{ audit_bin }}, executable
+          {{ audit_conf_dir }}/run_audit.sh, {{ audit_conf_dir }}/goss.yml,
+          and existing variable/output directories. Preinstall these dependencies
+          or enable setup_audit to provision the audit binary and content.
 
 - name: Pre Audit Setup | Copy ansible default vars values to test audit
   tags:
       - goss_template
       - run_audit
   when:
-      - run_audit
+      - run_audit or audit_only
   ansible.builtin.template:
       src: ansible_vars_goss.yml.j2
       dest: "{{ audit_vars_path }}"
