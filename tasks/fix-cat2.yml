@@ -1628,9 +1628,9 @@
       - V-204470
       - users
 
-- name: "MEDIUM | RHEL-07-020660 | The Red Hat Enterprise Linux operating system must be configured so that all files and directories contained in local interactive user home directories are owned by the owner of the home directory."
+- name: "MEDIUM | RHEL-07-020660 | The Red Hat Enterprise Linux operating system must be configured so that all files and directories contained in local interactive user home directories have a valid owner."
   block:
-      - name: "MEDIUM | RHEL-07-020660 | AUDIT | The Red Hat Enterprise Linux operating system must be configured so that all files and directories contained in local interactive user home directories are owned by the owner of the home directory."
+      - name: "MEDIUM | RHEL-07-020660 | AUDIT | The Red Hat Enterprise Linux operating system must be configured so that all files and directories contained in local interactive user home directories have a valid owner."
         ansible.builtin.shell: "{{ find_command_base }} -print -quit"
         changed_when: rhel_07_020660_audit.stdout |length > 0
         check_mode: false
@@ -1642,7 +1642,7 @@
         vars:
             this_item: "{{ item }}"
 
-      - name: "MEDIUM | RHEL-07-020660 | PATCH | The Red Hat Enterprise Linux operating system must be configured so that all files and directories contained in local interactive user home directories are owned by the owner of the home directory."
+      - name: "MEDIUM | RHEL-07-020660 | PATCH | The Red Hat Enterprise Linux operating system must be configured so that all files and directories contained in local interactive user home directories have a valid owner."
         ansible.builtin.shell: "{{ find_command_base }} -exec chown {{ this_item.uid }} {} +"
         with_items: "{{ rhel_07_020660_audit.results }}"
         loop_control:
@@ -1651,9 +1651,8 @@
         vars:
             this_item: "{{ item.item }}"
   vars:
-      find_command_base: 'find "{{ this_item.dir }}" -mindepth 1
-            -path "{{ this_item.dir }}/.*" -not -path "{{ this_item.dir }}/.*/*" -type f -o
-            -not -user {{ this_item.uid }}'
+      find_command_base: 'find {{ this_item.dir | quote }} -mindepth 1
+            \( -type f -o -type d \) -nouser'
   when:
       - rhel_07_020660
   tags:
@@ -1701,9 +1700,9 @@
             this_item: "{{ item.item.item }}"
             this_result: "{{ item.item }}"
   vars:
-      find_command_base: 'find "{{ this_item.dir }}" -mindepth 1
-              -path "{{ this_item.dir }}/.*" -not -path "{{ this_item.dir }}/.*/*" -type f -o
-              -not -group {{ this_result.stdout.split(" ") | join(" -not -group ") }}'
+      find_command_base: 'find {{ this_item.dir | quote }} -mindepth 1
+              \( -type f -o -type d \)
+              -not -group {{ this_result.stdout.split() | join(" -not -group ") }}'
   when:
       - rhel_07_020670
   tags:
@@ -1805,9 +1804,8 @@
         vars:
             this_item: "{{ item.item }}"
   vars:
-      find_command_base: 'find "{{ this_item.dir }}" -mindepth 1 -type f
-              -path "{{ this_item.dir }}/.*" -not -path "{{ this_item.dir }}/.*/*"
-              -not -user {{ this_item.uid }} -o -user root'
+      find_command_base: 'find {{ this_item.dir | quote }} -mindepth 1 -maxdepth 1 -type f
+              -name ''.*'' -not -user {{ this_item.uid }} -not -user root'
   when:
       - rhel_07_020690
   tags:
@@ -1843,9 +1841,8 @@
         vars:
             this_item: "{{ item.item }}"
   vars:
-      find_command_base: 'find "{{ this_item.dir }}" -mindepth 1 -type f
-              -path "{{ this_item.dir }}/.*" -not -path "{{ this_item.dir }}/.*/*"
-              -not -group {{ this_item.gid }} -o -group root'
+      find_command_base: 'find {{ this_item.dir | quote }} -mindepth 1 -maxdepth 1 -type f
+              -name ''.*'' -not -group {{ this_item.gid }} -not -group root'
   when:
       - rhel_07_020700
   tags:
