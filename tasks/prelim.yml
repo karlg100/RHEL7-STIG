@@ -364,13 +364,21 @@
   tags:
       - always
 
-# NOTE: You will need to adjust the UID range in parenthases below.
-# ALSO NOTE: We weed out any user with a home dir not in standard locations because interactive users shouldn't have those paths as a home dir. Add or removed directory paths as needed below.
+# Inspect local passwd records numerically; do not expand UID ranges in the shell.
 - name: "PRELIM | RHEL-07-020680 | RHEL-07-020710 | RHEL-07-020720 | RHEL-07-020730 | Gather local interactive user directories"
-  ansible.builtin.shell: "getent passwd { {{ rhel7stig_int_gid }}..65535} | cut -d: -f6 | sort -u | grep -v '/var/' | grep -v '/nonexistent/*' | grep -v '/run/*'"
-  # rhel_07_020680_getent.stdout_lines is defined
+  ansible.builtin.command:
+      argv:
+          - /usr/bin/awk
+          - '-F:'
+          - '-v'
+          - "min_uid={{ rhel7stig_int_gid | int }}"
+          - >-
+              $3 >= min_uid && $3 <= 65535 && $3 != 65534 &&
+              $7 !~ /(^|\/)(nologin|false)$/ && $6 ~ /^\// && $6 != "/" &&
+              $6 !~ /^\/(var|nonexistent|run)(\/|$)/ { print $6 }
+          - /etc/passwd
   changed_when: false
-  failed_when: false
+  check_mode: false
   register: rhel_07_020680_getent
   tags:
       - RHEL-07-020680
@@ -381,7 +389,7 @@
 
 - name: "PRELIM | RHEL-07-020680 | RHEL-07-020710 | RHEL-07-020720 | RHEL-07-020730 | Set fact for home directory paths for interactive users"
   ansible.builtin.set_fact:
-      rhel_07_stig_interactive_homedir_results: "{{ rhel_07_020680_getent.stdout_lines }}"
+      rhel_07_stig_interactive_homedir_results: "{{ rhel_07_020680_getent.stdout_lines | unique | sort }}"
   when:
       - rhel_07_020680_getent.stdout_lines is defined
   tags:
