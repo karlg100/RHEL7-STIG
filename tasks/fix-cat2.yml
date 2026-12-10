@@ -4479,15 +4479,52 @@
       - antivirus
 
 - name: "MEDIUM | RHEL-07-020111 | PATCH | The Red Hat Enterprise Linux operating system must disable the graphical user interface automounter unless required."
-  ansible.builtin.copy:
-      dest: /etc/dconf/db/local.d/00-No-Automount
-      content: |
-        [org/gnome/desktop/media-handling]
-        automount=false
-        automount-open=false
-        automount-never=true
-      mode: '0644'
-  notify: dconf update
+  block:
+      - name: "MEDIUM | RHEL-07-020111 | PATCH | Create media-handling configuration directories"
+        ansible.builtin.file:
+            path: "{{ item }}"
+            state: directory
+            mode: '0755'
+        loop:
+            - /etc/dconf/db/local.d/locks
+            - /etc/dconf/profile
+
+      - name: "MEDIUM | RHEL-07-020111 | PATCH | Initialize a missing user profile"
+        ansible.builtin.copy:
+            dest: /etc/dconf/profile/user
+            content: |
+                user-db:user
+            force: false
+            mode: '0644'
+
+      - name: "MEDIUM | RHEL-07-020111 | PATCH | Select the local system database"
+        ansible.builtin.lineinfile:
+            path: /etc/dconf/profile/user
+            line: system-db:local
+            insertafter: '^user-db:'
+            mode: '0644'
+        notify: dconf update
+
+      - name: "MEDIUM | RHEL-07-020111 | PATCH | Disable automount and autorun"
+        ansible.builtin.copy:
+            dest: /etc/dconf/db/local.d/00-No-Automount
+            content: |
+                [org/gnome/desktop/media-handling]
+                automount=false
+                automount-open=false
+                autorun-never=true
+            mode: '0644'
+        notify: dconf update
+
+      - name: "MEDIUM | RHEL-07-020111 | PATCH | Lock media-handling settings"
+        ansible.builtin.copy:
+            dest: /etc/dconf/db/local.d/locks/00-No-Automount
+            content: |
+                /org/gnome/desktop/media-handling/automount
+                /org/gnome/desktop/media-handling/automount-open
+                /org/gnome/desktop/media-handling/autorun-never
+            mode: '0644'
+        notify: dconf update
   when:
       - rhel7stig_dconf_available
       - rhel_07_020111
