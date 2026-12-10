@@ -342,6 +342,7 @@
       - RHEL-07-020710
       - RHEL-07-020720
       - RHEL-07-020730
+      - RHEL-07-021040
       - complexity-high
 
 - name: "PRELIM | RHEL-07-020680 | RHEL-07-020710 | RHEL-07-020720 | RHEL-07-020730 | Set fact for home directory paths for interactive users"
@@ -354,6 +355,7 @@
       - RHEL-07-020710
       - RHEL-07-020720
       - RHEL-07-020730
+      - RHEL-07-021040
       - complexity-high
 
 - name: "PRELIM | RHEL-07-020710 | RHEL-07-020720 | RHEL-07-020730 | RHEL-07-021040 | AUDIT | Find ini files for interactive users."
