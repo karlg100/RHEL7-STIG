@@ -110,7 +110,6 @@
                 - "{{ rhel_07_010291_no_pw_users.stdout_lines }}"
         when:
             - rhel_07_010291_no_pw_users.stdout | length > 0
-            - not rhel7stig_disruption_high
   when:
       - rhel_07_010291
   tags:
