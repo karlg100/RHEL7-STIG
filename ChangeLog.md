@@ -1,16 +1,27 @@
 # Changelog
 
-## Community development — unreleased
+## Community release 2.1.0
 
-- Establish independent community maintenance in [karlg100/RHEL7-STIG](https://github.com/karlg100/RHEL7-STIG), following the [Ubuntu 20.04 community fork](https://github.com/karlg100/UBUNTU20-STIG) model.
-- Rewrite ownership, installation, support and contribution guidance for this fork; retain the original MIT license, attribution and history.
-- Use `devel` for contributions and `main` for the reviewed baseline and future releases. Require DCO sign-off; cryptographic commit signatures are optional.
-- Document the legacy target/Python requirements, unsupported full-role check mode, inherited reboot behavior and separate upstream Goss audit integration.
-- Replace inherited cloud provisioning, self-hosted PR checks and automatic Galaxy publication with read-only static community CI. Update role metadata and remove commercial-support claims. Document the limits of static validation.
+The first community release continues independent maintenance against DISA RHEL 7 STIG V3R15 (July 24, 2024). The benchmark, inherited minimum Ansible version and original license remain unchanged. This release does not extend operating-system support or establish STIG compliance.
 
-The starting remediation code remains the upstream RHEL 7 STIG V3R15 baseline. Upstream release tag `2.0.0` identifies commit `b6df58de076e62ae6f34a24e1896aa9a6a924db5`; upstream `main` and `devel` had identical trees at fork creation. The historical version headings below are preserved as upstream wrote them and are separate from Git tags and future community release versions.
+### Runtime corrections
 
-No community release has been published. Initial findings from the review against DISA STIG are under review; control fixes and RHEL 7 host validation remain pending. This community setup change does not change remediation behavior or establish STIG compliance.
+- Activate the intended PAM configuration through existing stock symlinks, with checks for conflicting files. Correct interactive-user and initialization-file discovery, preserve shell syntax when neutralizing user umask overrides, and restrict home-file ownership changes to the relevant files.
+- Match unrestricted sudo grants containing parentheses and retain blank-password warnings when the affected accounts require manual attention.
+- Use the active BIOS or UEFI GRUB path for credential checks, generation and inspection; regenerate GRUB after FIPS argument changes. Correct NFS mount records and preserve options while honoring independently selected `nosuid` and `noexec` controls.
+- Apply audit-log ownership independently of existing modes. Wait for successful AIDE initialization before promoting its database, with bounded asynchronous timeout and polling settings.
+- Isolate audit-only execution from remediation, honor pre-provisioned audit dependencies, read the selected audit output, render audit settings from role inputs and recognize `aarch64` audit downloads.
+- Correct package-removal conditions, GNOME database headers and automount locks, the LDAP CA path, smartcard driver input, DNS ownership checks, wireless selection and NTP server polling options.
+- Notify the appropriate daemons after configuration changes and preserve validation before restart. Discover dconf for the selected controls and tags, safely handle skipped discovery, and preserve genuine probe errors.
+
+### Community maintenance and adoption
+
+- Establish community ownership, support and DCO contribution guidance. Use `devel` for contributions and `main` for reviewed releases. Preserve attribution, the original MIT license and upstream history.
+- Replace inherited cloud provisioning, self-hosted PR checks and automatic Galaxy publication with read-only static CI using pinned dependencies.
+- Review the audit-only and AIDE settings in [README.md](README.md) and [defaults/main.yml](defaults/main.yml). Previously skipped controls can now make the intended changes; PAM activation and daemon notifications also require representative host testing before adoption.
+- Include focused container regressions of actual tasks, handlers and templates, with repeat-run and disabled-control cases where applicable. These checks do not establish full-role convergence, boot, kernel, login, physical-device behavior or benchmark compliance.
+
+Upstream release tag `2.0.0` identifies commit `b6df58de076e62ae6f34a24e1896aa9a6a924db5`. The historical version headings below are preserved as upstream wrote them; they are separate from Git tags and community release versions.
 
 ## 3.3 STIG V3R15 24th July 2024
 
