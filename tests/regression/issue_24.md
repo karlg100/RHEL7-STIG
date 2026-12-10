@@ -14,3 +14,7 @@ role template; it does not maintain a second implementation of the fix.
 See the script docstring for required native tools and any simulated boundary.
 A passing container regression does not establish full-role or hardware,
 login-session, service-activation, or network-integration acceptance.
+
+The regression accepts integer strings, rejects fractional/text/out-of-range
+polling exponents before changing configuration, and prints native parser
+diagnostics if an invalid value is unexpectedly accepted.

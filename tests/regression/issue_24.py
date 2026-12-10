@@ -46,7 +46,24 @@ assert t.read('/etc/ntp.conf') == seed
 t.run('Correct native NTP source options', control, variables, handlers=handlers)
 verify(10)
 t.unchanged(t.run('Repeat NTP remediation', control, variables, handlers=handlers))
+t.unchanged(t.run('Accept an integer encoded as a string', control,
+    dict(variables, rhel7stig_ntpd_maxpoll='10'), handlers=handlers))
+verify(10)
+for invalid_limit in (10.5, '10.5', 'ten', '10\n', 17):
+    previous = t.read('/etc/ntp.conf')
+    try:
+        result = t.run('Reject invalid polling exponent: ' + repr(invalid_limit), control,
+            dict(variables, rhel7stig_ntpd_maxpoll=invalid_limit), handlers=handlers,
+            expect_failure=True)
+    except AssertionError:
+        parsed = t.exec('timeout', '3', 'ntpd', '-n', '-d', '-g', '-q',
+                        '-c', '/etc/ntp.conf', check=False)
+        print('Native parser after unexpectedly accepted input:\n' +
+              parsed.stdout + parsed.stderr, flush=True)
+        raise
+    assert 'rhel7stig_ntpd_maxpoll must be' in result[0]
+    assert t.read('/etc/ntp.conf') == previous, 'Invalid input changed the configuration'
 t.run('Apply a selected compliant limit', control, dict(variables, rhel7stig_ntpd_maxpoll=16), handlers=handlers)
 verify(16)
 t.unchanged(t.run('Repeat selected limit', control, dict(variables, rhel7stig_ntpd_maxpoll=16), handlers=handlers))
-print('PASS: native parser, source preservation, override, disabled control and idempotence')
+print('PASS: native parser, strict integer validation, source preservation, override, disabled control and idempotence')

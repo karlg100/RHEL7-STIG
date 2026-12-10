@@ -3817,6 +3817,7 @@
       - name: "MEDIUM | RHEL-07-040500 | AUDIT | Validate the NTP polling limit"
         ansible.builtin.assert:
             that:
+                - rhel7stig_ntpd_maxpoll | string is match('^[0-9]+\\Z')
                 - rhel7stig_ntpd_maxpoll | int >= 3
                 - rhel7stig_ntpd_maxpoll | int <= 16
             fail_msg: "rhel7stig_ntpd_maxpoll must be an NTP polling exponent from 3 through 16."
