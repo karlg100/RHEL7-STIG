@@ -2275,19 +2275,23 @@
   block:
       # Let's see what is configured in grub.
       - name: "MEDIUM | RHEL-07-021700 | AUDIT | The Red Hat Enterprise Linux operating system must not allow removable media to be used as the boot loader unless approved."
-        ansible.builtin.shell: grep -o "set root=.*" "{{ rhel7stig_bootloader_path }}" | grep -v "{{ rhel7stig_grub_bootloader_validorder }}" | uniq
+        ansible.builtin.command:
+            argv:
+                - grep
+                - -o
+                - 'set root=.*'
+                - "{{ rhel7stig_bootloader_path | regex_replace('/+$', '') }}/grub.cfg"
         register: rhel7stig_grub_cfg_mediacheck
         changed_when: false
-        failed_when: false
+        failed_when: rhel7stig_grub_cfg_mediacheck.rc not in [0, 1]
+        check_mode: false
 
       # Report on the bootloader list
       - name: "MEDIUM | RHEL-07-021700 | AUDIT | The Red Hat Enterprise Linux operating system must not allow removable media to be used as the boot loader unless approved."
         ansible.builtin.debug:
             msg: "Warning!! The grub2 bootloader potentially has some invalid entries that contain {{ item }}"
         changed_when: true
-        with_items:
-            - "{{ rhel7stig_grub_cfg_mediacheck.stdout }}"
-        when: rhel7stig_grub_cfg_mediacheck.stdout | length > 0
+        loop: "{{ rhel7stig_grub_cfg_mediacheck.stdout_lines | reject('equalto', rhel7stig_grub_bootloader_validorder) | unique | list }}"
   when:
       - rhel_07_021700
       - not rhel7stig_system_is_chroot
