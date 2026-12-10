@@ -1,0 +1,16 @@
+---
+- name: Seed pre-audit output
+  ansible.builtin.copy:
+      dest: "{{ pre_audit_outfile }}"
+      content: "Pre-audit output\n"
+      mode: '0600'
+
+- name: Execute the actual post-audit tasks
+  ansible.builtin.include_role:
+      name: "{{ role_under_test }}"
+      tasks_from: post_remediation_audit.yml
+
+- name: Verify this run's summary was selected
+  ansible.builtin.assert:
+      that:
+          - "post_audit_results == 'Results: ' ~ audit_case ~ '.documentation\nCount: 2, Failed: 0'"
