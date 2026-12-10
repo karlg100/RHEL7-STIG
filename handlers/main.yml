@@ -20,12 +20,15 @@
 
 - name: confirm grub2 user cfg
   ansible.builtin.stat:
-      path: /boot/grub2/user.cfg
+      path: "{{ rhel7stig_bootloader_path | regex_replace('/+$', '') }}/user.cfg"
   register: rhel7stig_grub2_user_cfg
   notify: make grub2 config
 
 - name: make grub2 config
-  ansible.builtin.shell: /usr/sbin/grub2-mkconfig --output={{ rhel7stig_bootloader_path }}grub.cfg
+  ansible.builtin.command:
+      argv:
+          - /usr/sbin/grub2-mkconfig
+          - "--output={{ rhel7stig_bootloader_path | regex_replace('/+$', '') }}/grub.cfg"
   when:
       - (rhel7stig_grub2_user_cfg is defined) and (rhel7stig_grub2_user_cfg.stat.exists)
       - not rhel7stig_skip_for_travis
