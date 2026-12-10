@@ -2146,16 +2146,16 @@
 
 - name: "MEDIUM | RHEL-07-021020 | PATCH | The Red Hat Enterprise Linux operating system must prevent files with the setuid and setgid bit set from being executed on file systems that are being imported via Network File System (NFS)."
   ansible.posix.mount:
-      path: "{{ item }}"
-      src: "{{ item.src }}"
-      fstype: "{{ aitem.fstype }}"
-      opts: "{{ item.opts,nosuid }}"
+      path: "{{ item.mount }}"
+      src: "{{ item.device }}"
+      fstype: "{{ item.fstype }}"
+      opts: "{{ ((item.options.split(',') | reject('equalto', 'suid') | list) + ['nosuid']) | unique | join(',') }}"
       state: mounted
   with_items:
-      - "{{ prelim_nfs_mount_names }}"
+      - "{{ prelim_nfs_mounts }}"
+  register: rhel_07_021020_mounts
   when:
       - rhel_07_021020
-      - "'nosuid' not in item"
   tags:
       - RHEL-07-021020
       - CAT2
@@ -2167,16 +2167,23 @@
 
 - name: "MEDIUM | RHEL-07-021021 | PATCH | The Red Hat Enterprise Linux operating system must prevent binary files from being executed on file systems that are being imported via Network File System (NFS)."
   ansible.posix.mount:
-      path: "{{ item }}"
-      src: "{{ item.src }}"
-      fstype: "{{ aitem.fstype }}"
-      opts: "{{ item.opts,noexec }}"
+      path: "{{ item.mount }}"
+      src: "{{ item.device }}"
+      fstype: "{{ item.fstype }}"
+      opts: "{{ ((rhel7stig_nfs_current_options.split(',') | reject('equalto', 'exec') | list) + ['noexec']) | unique | join(',') }}"
       state: mounted
   with_items:
-      - "{{ prelim_nfs_mount_names }}"
+      - "{{ prelim_nfs_mounts }}"
+  vars:
+      # Carry forward options actually applied by the preceding control. A
+      # disabled or tag-excluded control must not add its own mount option.
+      rhel7stig_nfs_current_options: >-
+          {{ (rhel_07_021020_mounts.results | default([]) |
+              rejectattr('skipped', 'defined') |
+              selectattr('item.mount', 'equalto', item.mount) |
+              map(attribute='opts') | first) | default(item.options) }}
   when:
       - rhel_07_021021
-      - "'noexec' not in item"
   tags:
       - RHEL-07-021021
       - CAT2

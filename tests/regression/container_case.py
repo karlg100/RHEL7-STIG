@@ -47,7 +47,7 @@ class Case:
     def exists(self, path):
         return self.exec('test', '-e', path, check=False).returncode == 0
 
-    def run(self, tasks, variables=None, handlers=True, fail=False, check=False):
+    def run(self, tasks, variables=None, handlers=True, fail=False, check=False, tags=(), skip_tags=()):
         variables = variables or {}
         combined = self.source('defaults/main.yml')
         combined.update(self.source('vars/main.yml'))
@@ -73,6 +73,10 @@ class Case:
             command = ['ansible-playbook', '-i', str(p/'inventory.yml'), str(p/'play.yml')]
             if check:
                 command.append('--check')
+            if tags:
+                command += ['--tags', ','.join(tags)]
+            if skip_tags:
+                command += ['--skip-tags', ','.join(skip_tags)]
             result = subprocess.run(command, text=True, capture_output=True, env=env)
             print(result.stdout, end='')
             print(result.stderr, end='')

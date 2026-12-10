@@ -280,7 +280,8 @@
 - name: "PRELIM | AUDIT | Create list of mount points"
   ansible.builtin.set_fact:
       prelim_local_mount_names: "{{ ansible_facts.mounts | map(attribute='mount') | list }}"
-      prelim_nfs_mount_names: "{{ ansible_facts.mounts | selectattr('fstype', 'equalto', 'nfs') | map(attribute='mount') | list | default([]) }}"
+      prelim_nfs_mount_names: "{{ ansible_facts.mounts | selectattr('fstype', 'in', ['nfs', 'nfs4']) | map(attribute='mount') | list }}"
+      prelim_nfs_mounts: "{{ ansible_facts.mounts | selectattr('fstype', 'in', ['nfs', 'nfs4']) | list }}"
   tags:
       - always
 
