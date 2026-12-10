@@ -27,14 +27,13 @@ pam_pkcs11 {
   use_authtok = false;
 
   # Filename of the PKCS #11 module. The default value is "default"
-  use_pkcs11_module = {{ rhel07stig_smartcarddriver }};
+  use_pkcs11_module = {{ rhel7stig_smartcarddriver }};
 
-  screen_savers = gnome-screensaver,xscreensaver,kscreensaver
+  screen_savers = gnome-screensaver,xscreensaver,kscreensaver;
 
-  pkcs11_module {{ rhel07stig_smartcarddriver }} {
-    {% if rhel07stig_smartcarddriver == 'cackey' %}module = /usr/lib64/libcackey.so;{% elif rhel07stig_smartcarddriver == 'coolkey' %}module = libcoolkeypk11.so;{% endif %}
-    module = /usr/lib64/libcackey.so;
-    description = "{{ rhel07stig_smartcarddriver }}";
+  pkcs11_module {{ rhel7stig_smartcarddriver }} {
+    {% if rhel7stig_smartcarddriver == 'cackey' %}module = /usr/lib64/libcackey.so;{% elif rhel7stig_smartcarddriver == 'coolkey' %}module = libcoolkeypk11.so;{% endif %}
+    description = "{{ rhel7stig_smartcarddriver }}";
     slot_num = 0;
     support_threads = false;
     ca_dir = /etc/pam_pkcs11/cacerts;
