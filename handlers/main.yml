@@ -129,7 +129,14 @@
   notify: move aide db
 
 - name: init aide
-  ansible.builtin.shell: nohup /usr/sbin/aide --init -B 'database_out=file:{{ rhel7stig_aide_temp_db_file }}' > /dev/null &
+  ansible.builtin.command:
+      argv:
+          - /usr/sbin/aide
+          - --init
+          - -B
+          - "database_out=file:{{ rhel7stig_aide_temp_db_file }}"
+  async: "{{ rhel7stig_aide_init_timeout }}"
+  poll: "{{ [rhel7stig_aide_init_poll | int, 1] | max }}"
   notify: move aide db
 
 - name: move aide db

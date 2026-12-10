@@ -88,6 +88,8 @@ Category imports provide the case-sensitive tags `cat1`, `cat2` and `cat3`. Indi
 ansible-playbook --list-tasks -i inventory.yml --tags RHEL-07-010060 site.yml
 ```
 
+AIDE initialization with `rhel7stig_wait_for_aide_init: false` uses tracked asynchronous execution and waits for success before promoting the database. `rhel7stig_aide_init_timeout` (default 3600 seconds) bounds the job; `rhel7stig_aide_init_poll` (default 10 seconds) is bounded to at least one second. Initialization failure leaves the existing live database in place.
+
 ## Optional Goss auditing
 
 The inherited role integrates with the separate upstream [ansible-lockdown/RHEL7-STIG-Audit](https://github.com/ansible-lockdown/RHEL7-STIG-Audit) repository and [Goss](https://github.com/goss-org/goss). This community fork does not own or maintain that audit repository.

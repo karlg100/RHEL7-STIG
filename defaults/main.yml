@@ -520,8 +520,12 @@ rhel7stig_grub_bootloader_validorder: "set root='hd0,1'"
 rhel_07_040200_cabundle_path: /etc/pki/tls/certs/ca-bundle.crt
 
 # AIDE settings
-# Set to false for fire and forget mode
+# Set to false for tracked asynchronous initialization. Both modes finish
+# successfully before promoting the new database.
 rhel7stig_wait_for_aide_init: true
+# Asynchronous initialization timeout and poll interval (minimum one second), in seconds.
+rhel7stig_aide_init_timeout: 3600
+rhel7stig_aide_init_poll: 10
 rhel7stig_aide_handler: "{{ (rhel7stig_wait_for_aide_init) | ternary('init aide and wait','init aide') }}"
 
 # Set to false to not overwrite an existing AIDE DB
