@@ -60,7 +60,51 @@
       - not rhel7stig_system_is_container
 
 - name: restart auditd
-  ansible.builtin.shell: /usr/sbin/service "{{ rhel7stig_audit_daemon }}" restart
+  ansible.builtin.command:
+      argv:
+          - /usr/sbin/service
+          - "{{ rhel7stig_audit_daemon }}"
+          - restart
+  when:
+      - not rhel7stig_system_is_chroot
+      - not rhel7stig_system_is_container
+      - not rhel7stig_skip_for_travis
+
+- name: validate rsyslog configuration
+  listen: restart rsyslog
+  ansible.builtin.command: /usr/sbin/rsyslogd -N1
+  changed_when: false
+  when:
+      - not rhel7stig_system_is_chroot
+      - not rhel7stig_system_is_container
+      - not rhel7stig_skip_for_travis
+
+- name: restart rsyslog
+  ansible.builtin.service:
+      name: rsyslog
+      state: restarted
+  when:
+      - not rhel7stig_system_is_chroot
+      - not rhel7stig_system_is_container
+      - not rhel7stig_skip_for_travis
+
+- name: validate sssd configuration
+  listen: restart sssd
+  ansible.builtin.command: /usr/sbin/sssd --genconf
+  changed_when: false
+  when:
+      - not rhel7stig_system_is_chroot
+      - not rhel7stig_system_is_container
+      - not rhel7stig_skip_for_travis
+
+- name: restart sssd
+  ansible.builtin.service:
+      name: sssd
+      state: restarted
+  when:
+      - not rhel7stig_system_is_chroot
+      - not rhel7stig_system_is_container
+      - not rhel7stig_skip_for_travis
 
 - name: rebuild initramfs
   ansible.builtin.shell: dracut -f

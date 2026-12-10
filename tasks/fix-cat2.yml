@@ -2501,6 +2501,7 @@
       path: /etc/audisp/audisp-remote.conf
       regexp: ^remote_server *=
       line: remote_server = {{ rhel7stig_audisp_remote_server }}
+  notify: restart auditd
   when:
       - rhel_07_030300
       - rhel7stig_audisp_remote_server
@@ -2518,6 +2519,7 @@
       path: /etc/audisp/audisp-remote.conf
       regexp: ^enable_krb5 +=
       line: enable_krb5 = yes
+  notify: restart auditd
   when:
       - rhel_07_030310
   tags:
@@ -2535,6 +2537,7 @@
       path: /etc/audisp/audisp-remote.conf
       regexp: ^disk_full_action +=
       line: "disk_full_action = {{ rhel7stig_audisp_disk_full_action }}"
+  notify: restart auditd
   when:
       - rhel_07_030320
   tags:
@@ -2552,6 +2555,7 @@
       path: /etc/audisp/audisp-remote.conf
       regexp: ^network_failure_action +=
       line: "network_failure_action = {{ rhel7stig_audisp_network_failure_action }}"
+  notify: restart auditd
   when:
       - rhel_07_030321
   tags:
@@ -2569,6 +2573,7 @@
       path: /etc/audit/auditd.conf
       regexp: ^space_left +=
       line: "space_left = 25%"
+  notify: restart auditd
   when:
       - rhel_07_030330
   tags:
@@ -2586,6 +2591,7 @@
       path: /etc/audit/auditd.conf
       regexp: ^space_left_action +=
       line: "space_left_action = email"
+  notify: restart auditd
   failed_when:
       - rhel7stig_auditd_space_left_action_result is failed
       - rhel7stig_auditd_space_left_action_result.rc != 257
@@ -2607,6 +2613,7 @@
       path: /etc/audit/auditd.conf
       regexp: ^action_mail_acct +=
       line: "action_mail_acct = {{ rhel7stig_auditd_mail_acct }}"
+  notify: restart auditd
   failed_when:
       - rhel7stig_auditd_action_mail_acct_result is failed
       - rhel7stig_auditd_action_mail_acct_result.rc != 257
@@ -3223,6 +3230,7 @@
           # remote host is: name/ip:port, e.g. 192.168.0.1:514, port optional
           *.* {{ rhel7stig_log_aggregation_port }}{{ rhel7stig_log_aggregation_server }}
       insertafter: EOF
+  notify: restart rsyslog
   failed_when:
       - result is failed
       - result.rc != 257
@@ -3248,8 +3256,10 @@
       - '^(\$ModLoad imtcp)'
       - '^(\$ModLoad imudp)'
       - '^(\$ModLoad imrelp)'
-      # - '^(\$UDPServerRun)'
-      # - '^(\$InputTCPServerRun)'
+      - '^(\$UDPServerRun)'
+      - '^(\$InputTCPServerRun)'
+      - '^(\$InputRELPServerRun)'
+  notify: restart rsyslog
   failed_when:
       - result is failed
       - result.rc != 257
@@ -3477,6 +3487,7 @@
             insertafter: "^ldap_search_base*"
             create: true
             mode: '0600'
+        notify: restart sssd
         when: rhel_07_040180_audit.stdout == "Active"
   when:
       - rhel_07_040180 or
