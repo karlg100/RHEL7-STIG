@@ -22,12 +22,12 @@
             dest: "{{ architecture_fixture.path }}/goss-linux-{{ item }}"
             mode: '0644'
         loop:
-            - AMD64
-            - ARM64
+            - amd64
+            - arm64
 
       - name: Read the expected SHA256
         ansible.builtin.stat:
-            path: "{{ architecture_fixture.path }}/goss-linux-ARM64"
+            path: "{{ architecture_fixture.path }}/goss-linux-arm64"
             checksum_algorithm: sha256
         register: binary_checksum
 
