@@ -1,0 +1,1 @@
+Architecture selection fixture; not an executable Goss binary.

@@ -1,16 +1,19 @@
 ---
 
-- name: Pre Audit Setup | Set audit package name
+- name: Pre Audit Setup | Select and validate the download architecture
+  when: get_audit_binary_method == 'download'
   block:
-      - name: Pre Audit Setup | Set audit package name | 64bit
-        when: ansible_facts.machine == "x86_64"
+      - name: Pre Audit Setup | Map the host architecture
+        when: audit_pkg_arch_name is not defined
         ansible.builtin.set_fact:
-            audit_pkg_arch_name: AMD64
+            audit_pkg_arch_name: "{{ {'x86_64': 'AMD64', 'arm64': 'ARM64', 'aarch64': 'ARM64'}.get(ansible_facts.machine, '') }}"
 
-      - name: Pre Audit Setup | Set audit package name | ARM64
-        when: ansible_facts.machine == "arm64"
-        ansible.builtin.set_fact:
-            audit_pkg_arch_name: ARM64
+      - name: Pre Audit Setup | Require a supported audit binary and checksum
+        ansible.builtin.assert:
+            that:
+                - audit_pkg_arch_name in ['AMD64', 'ARM64']
+                - (audit_pkg_arch_name ~ '_checksum') in audit_bin_version
+            fail_msg: "Unsupported audit binary architecture {{ ansible_facts.machine }} (selection: {{ audit_pkg_arch_name }}); select AMD64 or ARM64 with a configured checksum."
 
 - name: Pre Audit Setup | Download audit binary
   when: get_audit_binary_method == 'download'
