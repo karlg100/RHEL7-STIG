@@ -46,9 +46,9 @@
       newline: "\n"
   notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_010030
       - rhel_07_010040
+      - rhel7stig_dconf_available
   tags:
       - CAT2
       - RHEL-07-010030
@@ -93,8 +93,8 @@
       mode: '0644'
   notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_010060
+      - rhel7stig_dconf_available
   tags:
       - RHEL-07-010060
       - CAT2
@@ -113,8 +113,8 @@
       mode: '0644'
   notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_010061
+      - rhel7stig_dconf_available
   tags:
       - RHEL-07-010061
       - CAT2
@@ -134,8 +134,8 @@
       mode: '0644'
   notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_010062
+      - rhel7stig_dconf_available
   tags:
       - RHEL-07-010062
       - CAT2
@@ -170,8 +170,8 @@
             - file-db:/usr/share/gdm/greeter-dconf-defaults
         notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_010063
+      - rhel7stig_dconf_available
   tags:
       - RHEL-07-010063
       - CAT2
@@ -190,8 +190,8 @@
       mode: '0644'
   notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_010070
+      - rhel7stig_dconf_available
   tags:
       - RHEL-07-010070
       - CAT2
@@ -209,8 +209,8 @@
       mode: '0644'
   notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_010081
+      - rhel7stig_dconf_available
   tags:
       - RHEL-07-010081
       - CAT2
@@ -228,8 +228,8 @@
       mode: '0644'
   notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_010082
+      - rhel7stig_dconf_available
   tags:
       - RHEL-07-010082
       - CAT2
@@ -265,8 +265,8 @@
       mode: '0644'
   notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_010100
+      - rhel7stig_dconf_available
   tags:
       - RHEL-07-010100
       - CAT2
@@ -284,8 +284,8 @@
       mode: '0644'
   notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_010101
+      - rhel7stig_dconf_available
   tags:
       - RHEL-07-010101
       - CAT2
@@ -305,8 +305,8 @@
   register: rhel_07_010110
   notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_010110
+      - rhel7stig_dconf_available
   tags:
       - RHEL-07-010110
       - CAT2
@@ -4489,8 +4489,8 @@
       mode: '0644'
   notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_020111
+      - rhel7stig_dconf_available
   tags:
       - RHEL-07-020111
       - CAT2

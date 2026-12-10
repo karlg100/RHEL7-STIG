@@ -195,26 +195,34 @@
         rhel_07_010060 or
         rhel_07_010061 or
         rhel_07_010062 or
+        rhel_07_010063 or
         rhel_07_010070 or
         rhel_07_010081 or
         rhel_07_010082 or
         rhel_07_010100 or
         rhel_07_010101 or
         rhel_07_010110 or
-        rhel_07_020230
+        rhel_07_020111 or
+        rhel_07_020230 or
+        rhel_07_020231
   tags:
       - RHEL-07-010030
       - RHEL-07-010040
       - RHEL-07-010060
       - RHEL-07-010061
       - RHEL-07-010062
+      - RHEL-07-010063
       - RHEL-07-010070
       - RHEL-07-010081
       - RHEL-07-010082
       - RHEL-07-010100
       - RHEL-07-010101
       - RHEL-07-010110
+      - RHEL-07-020111
       - RHEL-07-020230
+      - RHEL-07-020231
+      - dconf
+      - gui
 
 - name: "PRELIM | RHEL-07-020710 | RHEL-07-020720 | RHEL-07-020730 | AUDIT | Find ini files for interactive users."
   ansible.builtin.shell: find "{{ item }}" -maxdepth 1 -type f | awk -F"/" '$NF ~ /^\..*$/ {print $NF}' | grep -v history

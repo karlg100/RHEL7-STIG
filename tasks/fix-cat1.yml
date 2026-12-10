@@ -319,8 +319,8 @@
       mode: '0644'
   notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_020231
+      - rhel7stig_dconf_available
   tags:
       - RHEL-07-020231
       - CAT1
