@@ -3443,6 +3443,27 @@
         register: rhel_07_040180_ldapconf_audit
         when: rhel_07_040180_audit.stdout == "Active"
 
+      - name: "MEDIUM | RHEL-07-040200 | AUDIT | Require an absolute CA-bundle path"
+        ansible.builtin.assert:
+            that:
+                - rhel_07_040200_cabundle_path is match('^/[^\\r\\n]+$')
+            fail_msg: "rhel_07_040200_cabundle_path must be an absolute, single-line file path."
+        when: rhel_07_040180_audit.stdout == "Active"
+
+      - name: "MEDIUM | RHEL-07-040200 | AUDIT | Check the configured CA bundle"
+        ansible.builtin.stat:
+            path: "{{ rhel_07_040200_cabundle_path }}"
+            follow: true
+        register: rhel_07_040200_ca_bundle
+        when: rhel_07_040180_audit.stdout == "Active"
+
+      - name: "MEDIUM | RHEL-07-040200 | AUDIT | Require an existing CA-bundle file"
+        ansible.builtin.assert:
+            that:
+                - rhel_07_040200_ca_bundle.stat.isreg | default(false)
+            fail_msg: "The configured LDAP CA bundle must exist and be a regular file."
+        when: rhel_07_040180_audit.stdout == "Active"
+
       - name: |
           "MEDIUM | RHEL-07-040180 | PATCH | The Red Hat Enterprise Linux operating system must implement cryptography to protect the integrity of Lightweight Directory Access Protocol (LDAP) authentication communications."
           "MEDIUM | RHEL-07-040190 | PATCH | The Red Hat Enterprise Linux operating system must implement cryptography to protect the integrity of Lightweight Directory Access Protocol (LDAP) communications."
@@ -3451,7 +3472,7 @@
             block: |
                 ldap_id_use_start_tls = true
                 ldap_tls_reqcert = demand
-                ldap_tls_cacert = "{{ rhel_07_040200_cabundle_path }}"
+                ldap_tls_cacert = {{ rhel_07_040200_cabundle_path }}
             path: /etc/sssd/sssd.conf
             insertafter: "^ldap_search_base*"
             create: true
