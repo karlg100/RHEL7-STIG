@@ -511,7 +511,7 @@ rhel7stig_boot_superuser: root
 rhel7stig_grub_bootloader_validorder: "set root='hd0,1'"
 
 # RHEL-07-040200 Path for cacrt bundle that holds LDAP certs for tls transport
-rhel_07_040200_cabundle_path: etc/pki/tls/certs/ca-bundle.crt
+rhel_07_040200_cabundle_path: /etc/pki/tls/certs/ca-bundle.crt
 
 # AIDE settings
 # Set to false for fire and forget mode
