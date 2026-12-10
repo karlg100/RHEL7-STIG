@@ -626,7 +626,6 @@
   when:
       - not rhel7stig_vsftpd_required
       - rhel_07_040690
-      - "'vsftpd' not in ansible_facts.packages"
   tags:
       - RHEL-07-040690
       - CAT1
