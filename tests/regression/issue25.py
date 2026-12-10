@@ -21,7 +21,7 @@ assert not c.exists(destination), 'Disabled auditing created the variables file'
 
 # Establish the mandatory threshold using the actual remediation task.
 c.write('/etc/audit/auditd.conf', 'space_left = 250\n')
-c.run(c.controls('tasks/fix-cat2.yml', 'RHEL-07-030330'), handlers=False)
+c.run(c.controls('tasks/fix-cat2.yml', 'RHEL-07-030330'), {'rhel7stig_system_is_container': True})
 threshold = c.read('/etc/audit/auditd.conf').strip().split(' = ')[1]
 assert threshold == '25%'
 

@@ -1,0 +1,21 @@
+---
+
+- name: Audit Only | Gather minimum audit facts
+  ansible.builtin.setup:
+      gather_subset:
+          - min
+
+- name: Audit Only | Include audit variables
+  ansible.builtin.include_vars: audit.yml
+
+- name: Audit Only | Detect UEFI boot
+  ansible.builtin.stat:
+      path: /sys/firmware/efi
+  register: audit_only_efi
+
+- name: Audit Only | Set boot type for audit variables
+  ansible.builtin.set_fact:
+      rhel7stig_legacy_boot: "{{ not audit_only_efi.stat.exists }}"
+
+- name: Audit Only | Run audit
+  ansible.builtin.import_tasks: pre_remediation_audit.yml
