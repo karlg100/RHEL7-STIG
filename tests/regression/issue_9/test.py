@@ -21,20 +21,13 @@ for case in cases:
 for variables in ({**base,**flags}, {**base,**flags,'rhel_07_020710':True,'rhel7stig_disruption_high':False}):
     changed, _ = h.run(tasks, variables, [{'ansible.builtin.assert':{'that':['rhel_07_stig_interactive_homedir_inifiles is not defined']}}])
     assert changed == 0
-# Isolate the independent malformed lookup command with a container-only getent
-# executable. Execute the actual lookup task, home fact, and file discovery under
-# Ansible's tag filtering, so neither producer can silently disappear.
-h.command('sh', '-c', """cat > /usr/local/bin/getent <<'EOF'
-#!/bin/sh
-printf '%s\\n' "$*" >> /tmp/ini-regression/getent-calls
-printf '%s\\n' 'fixture-a:x:1000:1000::/tmp/ini-regression/a:/bin/bash' 'fixture-b:x:1001:1001::/tmp/ini-regression/b:/bin/bash'
-EOF
-chmod 0755 /usr/local/bin/getent
-rm -f /tmp/ini-regression/getent-calls
-""")
+# The integrated role discovers local accounts directly. Supply real passwd
+# records so tag selection exercises lookup, home facts and file discovery.
+records = 'reginia:x:61000:61000:fixture:/tmp/ini-regression/a:/bin/bash\nreginib:x:61001:61000:fixture:/tmp/ini-regression/b:/bin/bash\n'
+h.command('sh', '-c', 'sed -i \'/^regini[ab]:/d\' /etc/passwd; printf \'%s\' "$1" >> /etc/passwd', 'fixture', records)
 tagged_tasks = h.tasks('tasks/prelim.yml', lambda t: 'Gather local interactive user directories' in t.get('name', '') or 'Find ini files for interactive users' in t.get('name', '') or any(k in t.get('ansible.builtin.set_fact', {}) for k in ('rhel_07_stig_interactive_homedir_results', 'rhel_07_stig_interactive_homedir_inifiles')))
 for _ in range(2):
-    changed, output = h.run(tagged_tasks, {**flags, 'rhel_07_021040': True, 'rhel7stig_disruption_high': False},
+    changed, output = h.run(tagged_tasks, {**flags, 'rhel_07_021040': True, 'rhel7stig_disruption_high': False, 'rhel7stig_int_gid': 61000},
         [{'ansible.builtin.assert': {'that': [
             'rhel_07_stig_interactive_homedir_results == expected_homes',
             'rhel_07_stig_interactive_homedir_inifiles == expected_files']},
@@ -42,5 +35,4 @@ for _ in range(2):
           'tags': ['always']}], tags='RHEL-07-021040')
     assert changed == 0
     assert 'Gather local interactive user directories' in output
-assert h.command('cat', '/tmp/ini-regression/getent-calls').count('\n') == 2
 print('PASS: source order, absolute paths, individual consumers, gates, real tag selection, producers and repeat runs')

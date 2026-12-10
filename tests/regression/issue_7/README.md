@@ -32,7 +32,6 @@ The repository YAML, syntax, and offline lint checks also pass with its pinned
 static tooling; these checks do not establish runtime support on that controller
 version.
 
-Use `--normal-only` to rerun the full ordinary pre/post-audit comparison. That
-case supplies false dconf-availability facts: the unchanged role otherwise
-evaluates a skipped dconf probe before a disabled control gate. This isolates
-the audit-flow regression without changing unrelated control code.
+Use `--normal-only` to rerun the full ordinary pre/post-audit comparison. The
+integrated role handles skipped dconf discovery without test-supplied availability
+facts, so this case exercises the combined audit and discovery fixes.
