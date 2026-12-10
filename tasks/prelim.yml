@@ -216,41 +216,6 @@
       - RHEL-07-010110
       - RHEL-07-020230
 
-- name: "PRELIM | RHEL-07-020710 | RHEL-07-020720 | RHEL-07-020730 | AUDIT | Find ini files for interactive users."
-  ansible.builtin.shell: find "{{ item }}" -maxdepth 1 -type f | awk -F"/" '$NF ~ /^\..*$/ {print $NF}' | grep -v history
-  changed_when: false
-  failed_when: false
-  register: rhel_07_020710_ini_file_list
-  with_items:
-      - "{{ rhel_07_stig_interactive_homedir_results }}"
-  when:
-      - rhel_07_stig_interactive_homedir_results is defined
-      - rhel_07_020710
-      - rhel_07_020720
-      - rhel_07_020730
-      - rhel7stig_disruption_high
-  tags:
-      - RHEL-07-020710
-      - RHEL-07-020720
-      - RHEL-07-020730
-      - complexity-high
-
-- name: "PRELIM | RHEL-07-020710 | RHEL-07-020720 | RHEL-07-020730 | Set fact for home directory paths for interactive users"
-  ansible.builtin.set_fact:
-      rhel_07_stig_interactive_homedir_inifiles: "{{ rhel_07_020710_ini_file_list.results | map(attribute='stdout_lines') | list }}"
-  when:
-      - rhel_07_stig_interactive_homedir_results is defined
-      - rhel_07_020710
-      - rhel_07_020720
-      - rhel_07_020730
-      - rhel7stig_disruption_high
-  tags:
-      - RHEL-07-020680
-      - RHEL-07-020710
-      - RHEL-07-020720
-      - RHEL-07-020730
-      - complexity-high
-
 - name: "PRELIM | Find all sudoers files."
   ansible.builtin.shell: "find /etc/sudoers /etc/sudoers.d/ -type f ! -name '*~' ! -name '*.*'"
   changed_when: false
@@ -389,6 +354,41 @@
       - RHEL-07-020710
       - RHEL-07-020720
       - RHEL-07-020730
+      - complexity-high
+
+- name: "PRELIM | RHEL-07-020710 | RHEL-07-020720 | RHEL-07-020730 | RHEL-07-021040 | AUDIT | Find ini files for interactive users."
+  ansible.builtin.find:
+      paths: "{{ rhel_07_stig_interactive_homedir_results | default([]) }}"
+      patterns: '.*'
+      excludes: '*history*'
+      file_type: file
+      hidden: true
+      recurse: false
+      follow: false
+  register: rhel_07_020710_ini_file_list
+  when:
+      - >-
+          rhel_07_021040 or
+          (rhel7stig_disruption_high and (rhel_07_020710 or rhel_07_020720 or rhel_07_020730))
+  tags:
+      - RHEL-07-020710
+      - RHEL-07-020720
+      - RHEL-07-020730
+      - RHEL-07-021040
+      - complexity-high
+
+- name: "PRELIM | Set absolute initialization-file paths for interactive users"
+  ansible.builtin.set_fact:
+      rhel_07_stig_interactive_homedir_inifiles: "{{ rhel_07_020710_ini_file_list.files | map(attribute='path') | sort | list }}"
+  when:
+      - >-
+          rhel_07_021040 or
+          (rhel7stig_disruption_high and (rhel_07_020710 or rhel_07_020720 or rhel_07_020730))
+  tags:
+      - RHEL-07-020710
+      - RHEL-07-020720
+      - RHEL-07-020730
+      - RHEL-07-021040
       - complexity-high
 
 - name: "PRELIM | RHEL-07-021100 | RHEL-07-031000 | RHEL-07-031010 | Ensure rsyslog is installed when required."
