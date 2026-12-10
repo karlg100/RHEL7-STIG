@@ -1,5 +1,5 @@
 ## metadata for Audit benchmark
-benchmark_version: '3.12'
+benchmark_version: {{ benchmark_version | to_json }}
 
 # Set if genuine RHEL (subscription manager check) not for derivatives e.g. CentOS
 is_redhat_os: {% if ansible_distribution == "RedHat" %}true{% else %}false{% endif %}
@@ -355,10 +355,7 @@ rhel7stig_aide_cron:
     notify_cmd: ' {{ rhel7stig_aide_cron.notify_cmd }}'
 rhel7stig_notify_cmd: ' {{ rhel7stig_aide_cron.notify_cmd }}'
 
-rhel7stig_unnecessary_accounts:
-- gopher
-- games
-- ftp
+rhel7stig_unnecessary_accounts: {{ rhel7stig_unnecessary_accounts | to_json }}
 
 # RHEL_07_021700 set the value for correctly configured grub bootloader sequence
 rhel7stig_grub_bootloader_validorder: " {{ rhel7stig_grub_bootloader_validorder }}"
@@ -370,11 +367,11 @@ rhel7stig_audisp_remote_server: {{ rhel7stig_audisp_remote_server }}
 {% endif %}
 
 # RHEL_07_030320 and RHEL_07_030321
-rhel7stig_audisp_disk_full_action: syslog
-rhel7stig_audisp_network_failure_action: syslog
+rhel7stig_audisp_disk_full_action: {{ rhel7stig_audisp_disk_full_action | to_json }}
+rhel7stig_audisp_network_failure_action: {{ rhel7stig_audisp_network_failure_action | to_json }}
 
 # RHEL_07_030330 - 25% space of the /var/log/audit hosted filesystem
-rhel7stig_auditd_space_left: 250
+rhel7stig_auditd_space_left: '25%'
 # RHEL_07_030350
 rhel7stig_auditd_mail_acct: {{ rhel7stig_auditd_mail_acct }}
 
@@ -391,7 +388,7 @@ rhel7stig_log_aggregation_server: {{ rhel7stig_log_aggregation_server | default(
 rhel7stig_system_is_log_aggregator: {{ rhel7stig_system_is_log_aggregator }}
 
 
-rhel7stig_firewall_service: firewalld
+rhel7stig_firewall_service: {{ rhel7stig_firewall_service | to_json }}
 rhel7stig_firewalld_services:
 - ssh
 

@@ -46,9 +46,9 @@
       newline: "\n"
   notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_010030
       - rhel_07_010040
+      - rhel7stig_dconf_available
   tags:
       - CAT2
       - RHEL-07-010030
@@ -93,8 +93,8 @@
       mode: '0644'
   notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_010060
+      - rhel7stig_dconf_available
   tags:
       - RHEL-07-010060
       - CAT2
@@ -113,8 +113,8 @@
       mode: '0644'
   notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_010061
+      - rhel7stig_dconf_available
   tags:
       - RHEL-07-010061
       - CAT2
@@ -134,8 +134,8 @@
       mode: '0644'
   notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_010062
+      - rhel7stig_dconf_available
   tags:
       - RHEL-07-010062
       - CAT2
@@ -147,15 +147,35 @@
 
 - name: "MEDIUM | RHEL-07-010063 | PATCH | The Red Hat Enterprise Linux operating system must disable the login screen user list for graphical user interfaces."
   block:
-      - name: "MEDIUM | RHEL-07-010063 | PATCH | The Red Hat Enterprise Linux operating system must disable the login screen user list for graphical user interfaces. | login_screen"
-        ansible.builtin.lineinfile:
-            path: /etc/dconf/db/local.d/00-login-screen
-            line: "{{ item }}"
-            mode: '0644'
-            create: true
+      - name: "MEDIUM | RHEL-07-010063 | PATCH | Create GDM configuration directories"
+        ansible.builtin.file:
+            path: "{{ item }}"
+            state: directory
+            mode: '0755'
         loop:
-            - [org/gnome/login-screen]
-            - disable-user-list=true
+            - /etc/dconf/db/gdm.d
+            - /etc/dconf/profile
+
+      - name: "MEDIUM | RHEL-07-010063 | PATCH | Disable the GDM user list"
+        ansible.builtin.copy:
+            dest: /etc/dconf/db/gdm.d/00-login-screen
+            content: |
+                [org/gnome/login-screen]
+                disable-user-list=true
+            mode: '0644'
+        notify: dconf update
+
+      - name: "MEDIUM | RHEL-07-010063 | AUDIT | Check for the legacy login-screen keyfile"
+        ansible.builtin.stat:
+            path: /etc/dconf/db/local.d/00-login-screen
+        register: rhel_07_010063_legacy_keyfile
+
+      - name: "MEDIUM | RHEL-07-010063 | PATCH | Repair the legacy section header without removing custom settings"
+        ansible.builtin.replace:
+            path: /etc/dconf/db/local.d/00-login-screen
+            regexp: "^\\['org/gnome/login-screen'\\]$"
+            replace: '[org/gnome/login-screen]'
+        when: rhel_07_010063_legacy_keyfile.stat.exists
         notify: dconf update
 
       - name: "MEDIUM | RHEL-07-010063 | PATCH | The Red Hat Enterprise Linux operating system must disable the login screen user list for graphical user interfaces. | gdm profile"
@@ -170,8 +190,8 @@
             - file-db:/usr/share/gdm/greeter-dconf-defaults
         notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_010063
+      - rhel7stig_dconf_available
   tags:
       - RHEL-07-010063
       - CAT2
@@ -190,8 +210,8 @@
       mode: '0644'
   notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_010070
+      - rhel7stig_dconf_available
   tags:
       - RHEL-07-010070
       - CAT2
@@ -209,8 +229,8 @@
       mode: '0644'
   notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_010081
+      - rhel7stig_dconf_available
   tags:
       - RHEL-07-010081
       - CAT2
@@ -228,8 +248,8 @@
       mode: '0644'
   notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_010082
+      - rhel7stig_dconf_available
   tags:
       - RHEL-07-010082
       - CAT2
@@ -265,8 +285,8 @@
       mode: '0644'
   notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_010100
+      - rhel7stig_dconf_available
   tags:
       - RHEL-07-010100
       - CAT2
@@ -284,8 +304,8 @@
       mode: '0644'
   notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_010101
+      - rhel7stig_dconf_available
   tags:
       - RHEL-07-010101
       - CAT2
@@ -305,8 +325,8 @@
   register: rhel_07_010110
   notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_010110
+      - rhel7stig_dconf_available
   tags:
       - RHEL-07-010110
       - CAT2
@@ -493,9 +513,66 @@
       - V-204414
       - pwquality
 
-- name: "MEDIUM | RHEL-07-010199 | PATCH |  The Red Hat Enterprise Linux operating system must be configured to prevent overwriting of custom authentication configuration settings by the authconfig utility."
+- name: "MEDIUM | RHEL-07-010199 | PATCH | Preserve custom PAM configuration from authconfig updates"
   block:
-      - name: "MEDIUM | RHEL-07-010199 | PATCH |  The Red Hat Enterprise Linux operating system must be configured to prevent overwriting of custom authentication configuration settings by the authconfig utility. | local file"
+      - name: "RHEL-07-010199 | Inspect PAM entry points without following links"
+        ansible.builtin.stat:
+            path: "{{ item }}"
+            follow: false
+        loop:
+            - /etc/pam.d/password-auth
+            - /etc/pam.d/system-auth
+        register: rhel_07_010199_entry_points
+
+      - name: "RHEL-07-010199 | Inspect authconfig-managed PAM files"
+        ansible.builtin.stat:
+            path: "{{ item }}-ac"
+            follow: false
+        loop:
+            - /etc/pam.d/password-auth
+            - /etc/pam.d/system-auth
+        register: rhel_07_010199_authconfig_files
+
+      - name: "RHEL-07-010199 | Validate existing PAM configuration before changing it"
+        ansible.builtin.assert:
+            that:
+                - item.0.stat.exists
+                - >-
+                    (item.0.stat.isreg | default(false)) or
+                    ((item.0.stat.islnk | default(false)) and
+                    item.0.stat.lnk_source in [item.0.item ~ '-ac', item.0.item ~ '-local'])
+                - >-
+                    (item.1.stat.isreg | default(false)) or
+                    (not item.1.stat.exists and (item.0.stat.isreg | default(false)))
+                - >-
+                    not ((item.0.stat.isreg | default(false)) and item.1.stat.exists) or
+                    item.0.stat.checksum == (item.1.stat.checksum | default(''))
+            fail_msg: >-
+                Review the existing PAM configuration for {{ item.0.item }}.
+                Refusing to replace an unexpected link or overwrite a different authconfig-managed file.
+        with_together:
+            - "{{ rhel_07_010199_entry_points.results }}"
+            - "{{ rhel_07_010199_authconfig_files.results }}"
+        loop_control:
+            label: "{{ item.0.item }}"
+
+      - name: "RHEL-07-010199 | Preserve regular PAM entry points as authconfig-managed files"
+        ansible.builtin.copy:
+            src: "{{ item.0.item }}"
+            dest: "{{ item.0.item }}-ac"
+            remote_src: true
+            mode: preserve
+            force: false
+        with_together:
+            - "{{ rhel_07_010199_entry_points.results }}"
+            - "{{ rhel_07_010199_authconfig_files.results }}"
+        loop_control:
+            label: "{{ item.0.item }}"
+        when:
+            - item.0.stat.isreg | default(false)
+            - not item.1.stat.exists
+
+      - name: "RHEL-07-010199 | Install custom PAM files"
         ansible.builtin.template:
             src: "{{ item }}.j2"
             dest: "/{{ item }}"
@@ -506,11 +583,12 @@
             - etc/pam.d/password-auth-local
             - etc/pam.d/system-auth-local
 
-      - name: "MEDIUM | RHEL-07-010199 | PATCH |  The Red Hat Enterprise Linux operating system must be configured to prevent overwriting of custom authentication configuration settings by the authconfig utility. | copy and symlink"
-        ansible.builtin.shell: "if [[ -f {{ item }} && ! -L {{ item }} ]]; then cp -p {{ item }} {{ item }}-ac; ln -sf {{ item }}-local {{ item }} && (exit 99); else (exit 98); fi"
-        changed_when: rhel_07_010199_changed.rc == 99
-        failed_when: rhel_07_010199_changed.rc not in [ 98, 99 ]
-        register: rhel_07_010199_changed
+      - name: "RHEL-07-010199 | Activate custom PAM files"
+        ansible.builtin.file:
+            src: "{{ item }}-local"
+            dest: "{{ item }}"
+            state: link
+            force: true
         loop:
             - /etc/pam.d/password-auth
             - /etc/pam.d/system-auth
@@ -1628,9 +1706,9 @@
       - V-204470
       - users
 
-- name: "MEDIUM | RHEL-07-020660 | The Red Hat Enterprise Linux operating system must be configured so that all files and directories contained in local interactive user home directories are owned by the owner of the home directory."
+- name: "MEDIUM | RHEL-07-020660 | The Red Hat Enterprise Linux operating system must be configured so that all files and directories contained in local interactive user home directories have a valid owner."
   block:
-      - name: "MEDIUM | RHEL-07-020660 | AUDIT | The Red Hat Enterprise Linux operating system must be configured so that all files and directories contained in local interactive user home directories are owned by the owner of the home directory."
+      - name: "MEDIUM | RHEL-07-020660 | AUDIT | The Red Hat Enterprise Linux operating system must be configured so that all files and directories contained in local interactive user home directories have a valid owner."
         ansible.builtin.shell: "{{ find_command_base }} -print -quit"
         changed_when: rhel_07_020660_audit.stdout |length > 0
         check_mode: false
@@ -1642,7 +1720,7 @@
         vars:
             this_item: "{{ item }}"
 
-      - name: "MEDIUM | RHEL-07-020660 | PATCH | The Red Hat Enterprise Linux operating system must be configured so that all files and directories contained in local interactive user home directories are owned by the owner of the home directory."
+      - name: "MEDIUM | RHEL-07-020660 | PATCH | The Red Hat Enterprise Linux operating system must be configured so that all files and directories contained in local interactive user home directories have a valid owner."
         ansible.builtin.shell: "{{ find_command_base }} -exec chown {{ this_item.uid }} {} +"
         with_items: "{{ rhel_07_020660_audit.results }}"
         loop_control:
@@ -1651,9 +1729,8 @@
         vars:
             this_item: "{{ item.item }}"
   vars:
-      find_command_base: 'find "{{ this_item.dir }}" -mindepth 1
-            -path "{{ this_item.dir }}/.*" -not -path "{{ this_item.dir }}/.*/*" -type f -o
-            -not -user {{ this_item.uid }}'
+      find_command_base: 'find {{ this_item.dir | quote }} -mindepth 1
+            \( -type f -o -type d \) -nouser'
   when:
       - rhel_07_020660
   tags:
@@ -1701,9 +1778,9 @@
             this_item: "{{ item.item.item }}"
             this_result: "{{ item.item }}"
   vars:
-      find_command_base: 'find "{{ this_item.dir }}" -mindepth 1
-              -path "{{ this_item.dir }}/.*" -not -path "{{ this_item.dir }}/.*/*" -type f -o
-              -not -group {{ this_result.stdout.split(" ") | join(" -not -group ") }}'
+      find_command_base: 'find {{ this_item.dir | quote }} -mindepth 1
+              \( -type f -o -type d \)
+              -not -group {{ this_result.stdout.split() | join(" -not -group ") }}'
   when:
       - rhel_07_020670
   tags:
@@ -1805,9 +1882,8 @@
         vars:
             this_item: "{{ item.item }}"
   vars:
-      find_command_base: 'find "{{ this_item.dir }}" -mindepth 1 -type f
-              -path "{{ this_item.dir }}/.*" -not -path "{{ this_item.dir }}/.*/*"
-              -not -user {{ this_item.uid }} -o -user root'
+      find_command_base: 'find {{ this_item.dir | quote }} -mindepth 1 -maxdepth 1 -type f
+              -name ''.*'' -not -user {{ this_item.uid }} -not -user root'
   when:
       - rhel_07_020690
   tags:
@@ -1843,9 +1919,8 @@
         vars:
             this_item: "{{ item.item }}"
   vars:
-      find_command_base: 'find "{{ this_item.dir }}" -mindepth 1 -type f
-              -path "{{ this_item.dir }}/.*" -not -path "{{ this_item.dir }}/.*/*"
-              -not -group {{ this_item.gid }} -o -group root'
+      find_command_base: 'find {{ this_item.dir | quote }} -mindepth 1 -maxdepth 1 -type f
+              -name ''.*'' -not -group {{ this_item.gid }} -not -group root'
   when:
       - rhel_07_020700
   tags:
@@ -2071,16 +2146,16 @@
 
 - name: "MEDIUM | RHEL-07-021020 | PATCH | The Red Hat Enterprise Linux operating system must prevent files with the setuid and setgid bit set from being executed on file systems that are being imported via Network File System (NFS)."
   ansible.posix.mount:
-      path: "{{ item }}"
-      src: "{{ item.src }}"
-      fstype: "{{ aitem.fstype }}"
-      opts: "{{ item.opts,nosuid }}"
+      path: "{{ item.mount }}"
+      src: "{{ item.device }}"
+      fstype: "{{ item.fstype }}"
+      opts: "{{ ((item.options.split(',') | reject('equalto', 'suid') | list) + ['nosuid']) | unique | join(',') }}"
       state: mounted
   with_items:
-      - "{{ prelim_nfs_mount_names }}"
+      - "{{ prelim_nfs_mounts }}"
+  register: rhel_07_021020_mounts
   when:
       - rhel_07_021020
-      - "'nosuid' not in item"
   tags:
       - RHEL-07-021020
       - CAT2
@@ -2092,16 +2167,23 @@
 
 - name: "MEDIUM | RHEL-07-021021 | PATCH | The Red Hat Enterprise Linux operating system must prevent binary files from being executed on file systems that are being imported via Network File System (NFS)."
   ansible.posix.mount:
-      path: "{{ item }}"
-      src: "{{ item.src }}"
-      fstype: "{{ aitem.fstype }}"
-      opts: "{{ item.opts,noexec }}"
+      path: "{{ item.mount }}"
+      src: "{{ item.device }}"
+      fstype: "{{ item.fstype }}"
+      opts: "{{ ((rhel7stig_nfs_current_options.split(',') | reject('equalto', 'exec') | list) + ['noexec']) | unique | join(',') }}"
       state: mounted
   with_items:
-      - "{{ prelim_nfs_mount_names }}"
+      - "{{ prelim_nfs_mounts }}"
+  vars:
+      # Carry forward options actually applied by the preceding control. A
+      # disabled or tag-excluded control must not add its own mount option.
+      rhel7stig_nfs_current_options: >-
+          {{ (rhel_07_021020_mounts.results | default([]) |
+              rejectattr('skipped', 'defined') |
+              selectattr('item.mount', 'equalto', item.mount) |
+              map(attribute='opts') | first) | default(item.options) }}
   when:
       - rhel_07_021021
-      - "'noexec' not in item"
   tags:
       - RHEL-07-021021
       - CAT2
@@ -2139,11 +2221,12 @@
       - disruption-high
 
 - name: "MEDIUM | RHEL-07-021040 | PATCH | The Red Hat Enterprise Linux operating system must set the umask value to 077 for all local interactive user accounts."
-  ansible.builtin.file:
+  ansible.builtin.replace:
       path: "{{ item }}"
-      mode: '077'
-      state: touch
-  changed_when: false
+      # Keep shell compound-command bodies and any following commands intact.
+      # An executable no-op also works in non-Bourne shell initialization files.
+      regexp: '^([ \t]*)umask(?=[ \t])'
+      replace: '\1/usr/bin/true'
   with_items:
       - "{{ rhel_07_stig_interactive_homedir_inifiles }}"
   when:
@@ -2275,19 +2358,23 @@
   block:
       # Let's see what is configured in grub.
       - name: "MEDIUM | RHEL-07-021700 | AUDIT | The Red Hat Enterprise Linux operating system must not allow removable media to be used as the boot loader unless approved."
-        ansible.builtin.shell: grep -o "set root=.*" "{{ rhel7stig_bootloader_path }}" | grep -v "{{ rhel7stig_grub_bootloader_validorder }}" | uniq
+        ansible.builtin.command:
+            argv:
+                - grep
+                - -o
+                - 'set root=.*'
+                - "{{ rhel7stig_bootloader_path | regex_replace('/+$', '') }}/grub.cfg"
         register: rhel7stig_grub_cfg_mediacheck
         changed_when: false
-        failed_when: false
+        failed_when: rhel7stig_grub_cfg_mediacheck.rc not in [0, 1]
+        check_mode: false
 
       # Report on the bootloader list
       - name: "MEDIUM | RHEL-07-021700 | AUDIT | The Red Hat Enterprise Linux operating system must not allow removable media to be used as the boot loader unless approved."
         ansible.builtin.debug:
             msg: "Warning!! The grub2 bootloader potentially has some invalid entries that contain {{ item }}"
         changed_when: true
-        with_items:
-            - "{{ rhel7stig_grub_cfg_mediacheck.stdout }}"
-        when: rhel7stig_grub_cfg_mediacheck.stdout | length > 0
+        loop: "{{ rhel7stig_grub_cfg_mediacheck.stdout_lines | reject('equalto', rhel7stig_grub_bootloader_validorder) | unique | list }}"
   when:
       - rhel_07_021700
       - not rhel7stig_system_is_chroot
@@ -2425,6 +2512,7 @@
       path: /etc/audisp/audisp-remote.conf
       regexp: ^remote_server *=
       line: remote_server = {{ rhel7stig_audisp_remote_server }}
+  notify: restart auditd
   when:
       - rhel_07_030300
       - rhel7stig_audisp_remote_server
@@ -2442,6 +2530,7 @@
       path: /etc/audisp/audisp-remote.conf
       regexp: ^enable_krb5 +=
       line: enable_krb5 = yes
+  notify: restart auditd
   when:
       - rhel_07_030310
   tags:
@@ -2459,6 +2548,7 @@
       path: /etc/audisp/audisp-remote.conf
       regexp: ^disk_full_action +=
       line: "disk_full_action = {{ rhel7stig_audisp_disk_full_action }}"
+  notify: restart auditd
   when:
       - rhel_07_030320
   tags:
@@ -2476,6 +2566,7 @@
       path: /etc/audisp/audisp-remote.conf
       regexp: ^network_failure_action +=
       line: "network_failure_action = {{ rhel7stig_audisp_network_failure_action }}"
+  notify: restart auditd
   when:
       - rhel_07_030321
   tags:
@@ -2493,6 +2584,7 @@
       path: /etc/audit/auditd.conf
       regexp: ^space_left +=
       line: "space_left = 25%"
+  notify: restart auditd
   when:
       - rhel_07_030330
   tags:
@@ -2510,6 +2602,7 @@
       path: /etc/audit/auditd.conf
       regexp: ^space_left_action +=
       line: "space_left_action = email"
+  notify: restart auditd
   failed_when:
       - rhel7stig_auditd_space_left_action_result is failed
       - rhel7stig_auditd_space_left_action_result.rc != 257
@@ -2531,6 +2624,7 @@
       path: /etc/audit/auditd.conf
       regexp: ^action_mail_acct +=
       line: "action_mail_acct = {{ rhel7stig_auditd_mail_acct }}"
+  notify: restart auditd
   failed_when:
       - rhel7stig_auditd_action_mail_acct_result is failed
       - rhel7stig_auditd_action_mail_acct_result.rc != 257
@@ -3147,6 +3241,7 @@
           # remote host is: name/ip:port, e.g. 192.168.0.1:514, port optional
           *.* {{ rhel7stig_log_aggregation_port }}{{ rhel7stig_log_aggregation_server }}
       insertafter: EOF
+  notify: restart rsyslog
   failed_when:
       - result is failed
       - result.rc != 257
@@ -3172,8 +3267,10 @@
       - '^(\$ModLoad imtcp)'
       - '^(\$ModLoad imudp)'
       - '^(\$ModLoad imrelp)'
-      # - '^(\$UDPServerRun)'
-      # - '^(\$InputTCPServerRun)'
+      - '^(\$UDPServerRun)'
+      - '^(\$InputTCPServerRun)'
+      - '^(\$InputRELPServerRun)'
+  notify: restart rsyslog
   failed_when:
       - result is failed
       - result.rc != 257
@@ -3367,6 +3464,27 @@
         register: rhel_07_040180_ldapconf_audit
         when: rhel_07_040180_audit.stdout == "Active"
 
+      - name: "MEDIUM | RHEL-07-040200 | AUDIT | Require an absolute CA-bundle path"
+        ansible.builtin.assert:
+            that:
+                - rhel_07_040200_cabundle_path is match('^/[^\\r\\n]+$')
+            fail_msg: "rhel_07_040200_cabundle_path must be an absolute, single-line file path."
+        when: rhel_07_040180_audit.stdout == "Active"
+
+      - name: "MEDIUM | RHEL-07-040200 | AUDIT | Check the configured CA bundle"
+        ansible.builtin.stat:
+            path: "{{ rhel_07_040200_cabundle_path }}"
+            follow: true
+        register: rhel_07_040200_ca_bundle
+        when: rhel_07_040180_audit.stdout == "Active"
+
+      - name: "MEDIUM | RHEL-07-040200 | AUDIT | Require an existing CA-bundle file"
+        ansible.builtin.assert:
+            that:
+                - rhel_07_040200_ca_bundle.stat.isreg | default(false)
+            fail_msg: "The configured LDAP CA bundle must exist and be a regular file."
+        when: rhel_07_040180_audit.stdout == "Active"
+
       - name: |
           "MEDIUM | RHEL-07-040180 | PATCH | The Red Hat Enterprise Linux operating system must implement cryptography to protect the integrity of Lightweight Directory Access Protocol (LDAP) authentication communications."
           "MEDIUM | RHEL-07-040190 | PATCH | The Red Hat Enterprise Linux operating system must implement cryptography to protect the integrity of Lightweight Directory Access Protocol (LDAP) communications."
@@ -3375,11 +3493,12 @@
             block: |
                 ldap_id_use_start_tls = true
                 ldap_tls_reqcert = demand
-                ldap_tls_cacert = "{{ rhel_07_040200_cabundle_path }}"
+                ldap_tls_cacert = {{ rhel_07_040200_cabundle_path }}
             path: /etc/sssd/sssd.conf
             insertafter: "^ldap_search_base*"
             create: true
             mode: '0600'
+        notify: restart sssd
         when: rhel_07_040180_audit.stdout == "Active"
   when:
       - rhel_07_040180 or
@@ -3813,6 +3932,36 @@
         vars:
             ansible_python_interpreter: "{{ python2_bin }}"
         when: "'ntp' not in ansible_facts.packages"
+
+      - name: "MEDIUM | RHEL-07-040500 | AUDIT | Validate the NTP polling limit"
+        ansible.builtin.assert:
+            that:
+                - rhel7stig_ntpd_maxpoll | string is match('^[0-9]+\\Z')
+                - rhel7stig_ntpd_maxpoll | int >= 3
+                - rhel7stig_ntpd_maxpoll | int <= 16
+            fail_msg: "rhel7stig_ntpd_maxpoll must be an NTP polling exponent from 3 through 16."
+
+      - name: "MEDIUM | RHEL-07-040500 | PATCH | Remove obsolete standalone maxpoll settings"
+        ansible.builtin.lineinfile:
+            path: "{{ rhel7stig_time_service_configs[rhel7stig_time_service].conf }}"
+            regexp: '^[ \t]*maxpoll[ \t]+'
+            state: absent
+            mode: '0600'
+        notify: restart {{ rhel7stig_time_service }}
+
+      - name: "MEDIUM | RHEL-07-040500 | PATCH | Correct existing time-source polling limits"
+        ansible.builtin.replace:
+            path: "{{ rhel7stig_time_service_configs[rhel7stig_time_service].conf }}"
+            regexp: '(?m)^([ \t]*(?:server|peer)[ \t]+[^#\n]*?[ \t]+maxpoll[ \t]+)\d+'
+            replace: '\g<1>{{ rhel7stig_ntpd_maxpoll }}'
+        notify: restart {{ rhel7stig_time_service }}
+
+      - name: "MEDIUM | RHEL-07-040500 | PATCH | Add polling limits to remaining time sources"
+        ansible.builtin.replace:
+            path: "{{ rhel7stig_time_service_configs[rhel7stig_time_service].conf }}"
+            regexp: '(?m)^([ \t]*(?:server|peer)[ \t]+(?![^\n#]*\bmaxpoll[ \t]+)[^\n#]*?)([ \t]*(?:#.*)?)$'
+            replace: '\g<1> maxpoll {{ rhel7stig_ntpd_maxpoll }}\g<2>'
+        notify: restart {{ rhel7stig_time_service }}
 
       - name: "MEDIUM | RHEL-07-040500 | PATCH | The Red Hat Enterprise Linux operating system must, for networked systems, synchronize clocks with a server that is synchronized to one of the redundant United States Naval Observatory (USNO) time servers, a time server designated for the appropriate DoD network (NIPRNet/SIPRNet), and/or the Global Positioning System (GPS)."
         ansible.builtin.lineinfile:
@@ -4302,7 +4451,7 @@
   vars:
       ansible_python_interpreter: "{{ python2_bin }}"
   when:
-      - "'libreswan' not in ansible_facts.packages"
+      - not rhel7stig_libreswan_required
       - rhel_07_040820
   tags:
       - RHEL-07-040820
@@ -4417,10 +4566,10 @@
 
 - name: "MEDIUM | RHEL-07-041010 | The Red Hat Enterprise Linux operating system must be configured so that all wireless network adapters are disabled."
   block:
-      - name: "MEDIUM | RHEL-07-041010 | The Red Hat Enterprise Linux operating system must be configured so that all wireless network adapters are disabled. | Discover if wirelss adapter on system"
+      - name: "MEDIUM | RHEL-07-041010 | The Red Hat Enterprise Linux operating system must be configured so that all wireless network adapters are disabled. | Discover if wireless adapter on system"
         ansible.builtin.shell: find /sys/class/net/*/ -type d -name wireless
         changed_when: false
-        failed_when: discovered_wireless_adapters.rc not in [ 0, 1 ]
+        failed_when: discovered_wireless_adapters.rc != 0
         register: discovered_wireless_adapters
 
       - name: "MEDIUM | RHEL-07-041010 | The Red Hat Enterprise Linux operating system must be configured so that all wireless network adapters are disabled. | if wireless adapter present"
@@ -4428,27 +4577,34 @@
             name: NetworkManager
             state: present
         when:
-            - discovered_wireless_adapters.rc == 0
+            - discovered_wireless_adapters.stdout | trim | length > 0
             - "'NetworkManager' not in ansible_facts.packages"
 
       - name: "MEDIUM | RHEL-07-041010 | AUDIT | check if wifi is enabled"
         ansible.builtin.shell: nmcli radio wifi
         changed_when: false
-        failed_when: rhel_07_wifi_enabled.rc not in [ 0, 1 ]
+        failed_when: rhel_07_wifi_enabled.rc != 0
         check_mode: false
         register: rhel_07_wifi_enabled
         when:
-            - discovered_wireless_adapters.rc == 0
+            - discovered_wireless_adapters.stdout | trim | length > 0
 
       - name: "MEDIUM | RHEL-07-041010 | PATCH | The Red Hat Enterprise Linux operating system must be configured so that all wireless network adapters are disabled."
         ansible.builtin.shell: nmcli radio wifi off
         when:
-            - discovered_wireless_adapters.rc == 0
-            - "'enabled' in rhel_07_wifi_enabled.stdout"
+            - discovered_wireless_adapters.stdout | trim | length > 0
+            - rhel_07_wifi_enabled.stdout | trim == 'enabled'
             - rhel_07_wifi_enabled.rc == 0
+
+      - name: "MEDIUM | RHEL-07-041010 | AUDIT | Verify Wi-Fi is disabled"
+        ansible.builtin.command: nmcli radio wifi
+        changed_when: false
+        register: rhel_07_wifi_disabled
+        failed_when: rhel_07_wifi_disabled.rc != 0 or rhel_07_wifi_disabled.stdout | trim != 'disabled'
+        when:
+            - discovered_wireless_adapters.stdout | trim | length > 0
   when:
       - rhel_07_041010
-      - "'NetworkManager' in ansible_facts.packages"
   tags:
       - RHEL-07-041010
       - CAT2
@@ -4479,18 +4635,55 @@
       - antivirus
 
 - name: "MEDIUM | RHEL-07-020111 | PATCH | The Red Hat Enterprise Linux operating system must disable the graphical user interface automounter unless required."
-  ansible.builtin.copy:
-      dest: /etc/dconf/db/local.d/00-No-Automount
-      content: |
-        [org/gnome/desktop/media-handling]
-        automount=false
-        automount-open=false
-        automount-never=true
-      mode: '0644'
-  notify: dconf update
+  block:
+      - name: "MEDIUM | RHEL-07-020111 | PATCH | Create media-handling configuration directories"
+        ansible.builtin.file:
+            path: "{{ item }}"
+            state: directory
+            mode: '0755'
+        loop:
+            - /etc/dconf/db/local.d/locks
+            - /etc/dconf/profile
+
+      - name: "MEDIUM | RHEL-07-020111 | PATCH | Initialize a missing user profile"
+        ansible.builtin.copy:
+            dest: /etc/dconf/profile/user
+            content: |
+                user-db:user
+            force: false
+            mode: '0644'
+
+      - name: "MEDIUM | RHEL-07-020111 | PATCH | Select the local system database"
+        ansible.builtin.lineinfile:
+            path: /etc/dconf/profile/user
+            line: system-db:local
+            insertafter: '^user-db:'
+            mode: '0644'
+        notify: dconf update
+
+      - name: "MEDIUM | RHEL-07-020111 | PATCH | Disable automount and autorun"
+        ansible.builtin.copy:
+            dest: /etc/dconf/db/local.d/00-No-Automount
+            content: |
+                [org/gnome/desktop/media-handling]
+                automount=false
+                automount-open=false
+                autorun-never=true
+            mode: '0644'
+        notify: dconf update
+
+      - name: "MEDIUM | RHEL-07-020111 | PATCH | Lock media-handling settings"
+        ansible.builtin.copy:
+            dest: /etc/dconf/db/local.d/locks/00-No-Automount
+            content: |
+                /org/gnome/desktop/media-handling/automount
+                /org/gnome/desktop/media-handling/automount-open
+                /org/gnome/desktop/media-handling/autorun-never
+            mode: '0644'
+        notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_020111
+      - rhel7stig_dconf_available
   tags:
       - RHEL-07-020111
       - CAT2
@@ -4547,20 +4740,38 @@
 
 - name: "MEDIUM | RHEL-07-910055 | PATCH | The Red Hat Enterprise Linux operating system must protect audit information from unauthorized read, modification, or deletion"
   block:
-      - name: "MEDIUM | RHEL-07-910055 | AUDIT | The Red Hat EnterpriseLinux operating system must protect audit information from unauthorized read, modification, or deletion | Get log files"
+      - name: "MEDIUM | RHEL-07-910055 | AUDIT | Read the configured audit log location"
+        ansible.builtin.slurp:
+            src: /etc/audit/auditd.conf
+        register: rhel_07_910055_audit_config
+
+      - name: "MEDIUM | RHEL-07-910055 | AUDIT | Parse the audit log path"
+        ansible.builtin.set_fact:
+            rhel_07_910055_log_paths: "{{ (rhel_07_910055_audit_config.content | b64decode) | regex_findall('(?im)^\\s*log_file\\s*=\\s*(/[^\\r\\n]+)') | map('trim') | list }}"
+
+      - name: "MEDIUM | RHEL-07-910055 | AUDIT | Require one absolute audit log path"
+        ansible.builtin.assert:
+            that:
+                - rhel_07_910055_log_paths | length == 1
+                - rhel_07_910055_log_paths[0] | basename | length > 0
+            fail_msg: "auditd.conf must define one absolute log_file path before audit log ownership can be remediated."
+
+      - name: "MEDIUM | RHEL-07-910055 | AUDIT | Find the active and rotated audit logs"
         ansible.builtin.find:
-            paths: /var/log/audit
+            paths: "{{ rhel_07_910055_log_paths[0] | dirname }}"
+            patterns:
+                - "{{ rhel_07_910055_log_paths[0] | basename }}"
+                - "{{ rhel_07_910055_log_paths[0] | basename }}.*"
+            file_type: file
         register: rhel_07_910055_audit_log_files
 
-      - name: "MEDIUM | RHEL-07-910055 | PATCH | The Red Hat EnterpriseLinux operating system must protect audit information from unauthorized read, modification, or deletion | Apply permissions"
+      - name: "MEDIUM | RHEL-07-910055 | PATCH | Apply ownership and remove excessive permissions"
         ansible.builtin.file:
             path: "{{ item.path }}"
             owner: root
             group: root
-            mode: '0600'
-        with_items:
-            - "{{ rhel_07_910055_audit_log_files.files }}"
-        when: item.mode is not search '(0[4,6]00)'
+            mode: 'u-x,g-rwx,o-rwx,a-s,a-t'
+        loop: "{{ rhel_07_910055_audit_log_files.files }}"
   when:
       - rhel_07_910055
   tags:
@@ -4606,7 +4817,7 @@
       - name: "MEDIUM | RHEL-07-010341 | PATCH | The Red Hat Enterprise Linux operating system must restrict privilege elevation to authorized personnel. | Remove format 1"
         ansible.builtin.lineinfile:
             path: "{{ item }}"
-            regexp: 'ALL ALL=(ALL) ALL'
+            regexp: '^[ \t]*ALL[ \t]+ALL[ \t]*=[ \t]*\([ \t]*ALL[ \t]*\)[ \t]+ALL[ \t]*(?:#.*)?$'
             state: absent
             validate: '/usr/sbin/visudo -cf %s'
         with_items:
@@ -4616,7 +4827,7 @@
       - name: "MEDIUM | RHEL-07-010341 | PATCH | The Red Hat Enterprise Linux operating system must restrict privilege elevation to authorized personnel. | Remove format 2"
         ansible.builtin.lineinfile:
             path: "{{ item }}"
-            regexp: 'ALL\s+ALL=(ALL:ALL)\s+ALL'
+            regexp: '^[ \t]*ALL[ \t]+ALL[ \t]*=[ \t]*\([ \t]*ALL[ \t]*:[ \t]*ALL[ \t]*\)[ \t]+ALL[ \t]*(?:#.*)?$'
             state: absent
             validate: '/usr/sbin/visudo -cf %s'
         with_items:

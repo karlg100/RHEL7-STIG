@@ -110,7 +110,6 @@
                 - "{{ rhel_07_010291_no_pw_users.stdout_lines }}"
         when:
             - rhel_07_010291_no_pw_users.stdout | length > 0
-            - not rhel7stig_disruption_high
   when:
       - rhel_07_010291
   tags:
@@ -319,8 +318,8 @@
       mode: '0644'
   notify: dconf update
   when:
-      - rhel7stig_dconf_available
       - rhel_07_020231
+      - rhel7stig_dconf_available
   tags:
       - RHEL-07-020231
       - CAT1
@@ -445,6 +444,7 @@
             - rhel_07_021350_fips_kernel_set.stdout | length == 0
         notify:
             - confirm grub2 user cfg
+            - make grub2 config
 
       - name: "HIGH | RHEL-07-021350 | AUDIT | Verify boot kernel parameters in /etc/default/grub"
         ansible.builtin.shell: grep -P '^\s*GRUB_CMDLINE_LINUX=".*(?<=[" ])boot=UUID={{ rhel7stig_boot_uuid.stdout }}(?=[" ]).*"$' /etc/default/grub
@@ -469,7 +469,9 @@
             - rhel_07_021350_boot_kernel_set.stdout | length == 0
             - not ansible_check_mode or
               rhel_07_021350_default_grub_missing_audit is not changed
-        notify: confirm grub2 user cfg
+        notify:
+            - confirm grub2 user cfg
+            - make grub2 config
 
       - name: "HIGH | RHEL-07-021350 | AUDIT | Verify kernel parameters in /etc/default/grub"
         ansible.builtin.shell: grep -P '^\s*GRUB_CMDLINE_LINUX=".*(?<=[" ]){{ item | regex_escape }}(?=[" ]).*"$' /etc/default/grub
@@ -626,7 +628,6 @@
   when:
       - not rhel7stig_vsftpd_required
       - rhel_07_040690
-      - "'vsftpd' not in ansible_facts.packages"
   tags:
       - RHEL-07-040690
       - CAT1

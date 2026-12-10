@@ -20,12 +20,15 @@
 
 - name: confirm grub2 user cfg
   ansible.builtin.stat:
-      path: /boot/grub2/user.cfg
+      path: "{{ rhel7stig_bootloader_path | regex_replace('/+$', '') }}/user.cfg"
   register: rhel7stig_grub2_user_cfg
   notify: make grub2 config
 
 - name: make grub2 config
-  ansible.builtin.shell: /usr/sbin/grub2-mkconfig --output={{ rhel7stig_bootloader_path }}grub.cfg
+  ansible.builtin.command:
+      argv:
+          - /usr/sbin/grub2-mkconfig
+          - "--output={{ rhel7stig_bootloader_path | regex_replace('/+$', '') }}/grub.cfg"
   when:
       - (rhel7stig_grub2_user_cfg is defined) and (rhel7stig_grub2_user_cfg.stat.exists)
       - not rhel7stig_skip_for_travis
@@ -57,7 +60,51 @@
       - not rhel7stig_system_is_container
 
 - name: restart auditd
-  ansible.builtin.shell: /usr/sbin/service "{{ rhel7stig_audit_daemon }}" restart
+  ansible.builtin.command:
+      argv:
+          - /usr/sbin/service
+          - "{{ rhel7stig_audit_daemon }}"
+          - restart
+  when:
+      - not rhel7stig_system_is_chroot
+      - not rhel7stig_system_is_container
+      - not rhel7stig_skip_for_travis
+
+- name: validate rsyslog configuration
+  listen: restart rsyslog
+  ansible.builtin.command: /usr/sbin/rsyslogd -N1
+  changed_when: false
+  when:
+      - not rhel7stig_system_is_chroot
+      - not rhel7stig_system_is_container
+      - not rhel7stig_skip_for_travis
+
+- name: restart rsyslog
+  ansible.builtin.service:
+      name: rsyslog
+      state: restarted
+  when:
+      - not rhel7stig_system_is_chroot
+      - not rhel7stig_system_is_container
+      - not rhel7stig_skip_for_travis
+
+- name: validate sssd configuration
+  listen: restart sssd
+  ansible.builtin.command: /usr/sbin/sssd --genconf
+  changed_when: false
+  when:
+      - not rhel7stig_system_is_chroot
+      - not rhel7stig_system_is_container
+      - not rhel7stig_skip_for_travis
+
+- name: restart sssd
+  ansible.builtin.service:
+      name: sssd
+      state: restarted
+  when:
+      - not rhel7stig_system_is_chroot
+      - not rhel7stig_system_is_container
+      - not rhel7stig_skip_for_travis
 
 - name: rebuild initramfs
   ansible.builtin.shell: dracut -f
@@ -82,7 +129,14 @@
   notify: move aide db
 
 - name: init aide
-  ansible.builtin.shell: nohup /usr/sbin/aide --init -B 'database_out=file:{{ rhel7stig_aide_temp_db_file }}' > /dev/null &
+  ansible.builtin.command:
+      argv:
+          - /usr/sbin/aide
+          - --init
+          - -B
+          - "database_out=file:{{ rhel7stig_aide_temp_db_file }}"
+  async: "{{ rhel7stig_aide_init_timeout }}"
+  poll: "{{ [rhel7stig_aide_init_poll | int, 1] | max }}"
   notify: move aide db
 
 - name: move aide db

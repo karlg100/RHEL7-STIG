@@ -65,8 +65,7 @@
 - name: "PRELIM | Include audit specific variables"
   ansible.builtin.include_vars: audit.yml
   when:
-      - run_audit or audit_only
-      - setup_audit
+      - run_audit
   tags:
       - setup_audit
       - run_audit
@@ -74,8 +73,7 @@
 - name: "PRELIM | Include pre-remediation audit tasks"
   ansible.builtin.import_tasks: pre_remediation_audit.yml
   when:
-      - run_audit or audit_only
-      - setup_audit
+      - run_audit
   tags:
       - run_audit
 
@@ -195,61 +193,34 @@
         rhel_07_010060 or
         rhel_07_010061 or
         rhel_07_010062 or
+        rhel_07_010063 or
         rhel_07_010070 or
         rhel_07_010081 or
         rhel_07_010082 or
         rhel_07_010100 or
         rhel_07_010101 or
         rhel_07_010110 or
-        rhel_07_020230
+        rhel_07_020111 or
+        rhel_07_020230 or
+        rhel_07_020231
   tags:
       - RHEL-07-010030
       - RHEL-07-010040
       - RHEL-07-010060
       - RHEL-07-010061
       - RHEL-07-010062
+      - RHEL-07-010063
       - RHEL-07-010070
       - RHEL-07-010081
       - RHEL-07-010082
       - RHEL-07-010100
       - RHEL-07-010101
       - RHEL-07-010110
+      - RHEL-07-020111
       - RHEL-07-020230
-
-- name: "PRELIM | RHEL-07-020710 | RHEL-07-020720 | RHEL-07-020730 | AUDIT | Find ini files for interactive users."
-  ansible.builtin.shell: find "{{ item }}" -maxdepth 1 -type f | awk -F"/" '$NF ~ /^\..*$/ {print $NF}' | grep -v history
-  changed_when: false
-  failed_when: false
-  register: rhel_07_020710_ini_file_list
-  with_items:
-      - "{{ rhel_07_stig_interactive_homedir_results }}"
-  when:
-      - rhel_07_stig_interactive_homedir_results is defined
-      - rhel_07_020710
-      - rhel_07_020720
-      - rhel_07_020730
-      - rhel7stig_disruption_high
-  tags:
-      - RHEL-07-020710
-      - RHEL-07-020720
-      - RHEL-07-020730
-      - complexity-high
-
-- name: "PRELIM | RHEL-07-020710 | RHEL-07-020720 | RHEL-07-020730 | Set fact for home directory paths for interactive users"
-  ansible.builtin.set_fact:
-      rhel_07_stig_interactive_homedir_inifiles: "{{ rhel_07_020710_ini_file_list.results | map(attribute='stdout_lines') | list }}"
-  when:
-      - rhel_07_stig_interactive_homedir_results is defined
-      - rhel_07_020710
-      - rhel_07_020720
-      - rhel_07_020730
-      - rhel7stig_disruption_high
-  tags:
-      - RHEL-07-020680
-      - RHEL-07-020710
-      - RHEL-07-020720
-      - RHEL-07-020730
-      - complexity-high
+      - RHEL-07-020231
+      - dconf
+      - gui
 
 - name: "PRELIM | Find all sudoers files."
   ansible.builtin.shell: "find /etc/sudoers /etc/sudoers.d/ -type f ! -name '*~' ! -name '*.*'"
@@ -317,7 +288,8 @@
 - name: "PRELIM | AUDIT | Create list of mount points"
   ansible.builtin.set_fact:
       prelim_local_mount_names: "{{ ansible_facts.mounts | map(attribute='mount') | list }}"
-      prelim_nfs_mount_names: "{{ ansible_facts.mounts | selectattr('fstype', 'equalto', 'nfs') | map(attribute='mount') | list | default([]) }}"
+      prelim_nfs_mount_names: "{{ ansible_facts.mounts | selectattr('fstype', 'in', ['nfs', 'nfs4']) | map(attribute='mount') | list }}"
+      prelim_nfs_mounts: "{{ ansible_facts.mounts | selectattr('fstype', 'in', ['nfs', 'nfs4']) | list }}"
   tags:
       - always
 
@@ -364,24 +336,33 @@
   tags:
       - always
 
-# NOTE: You will need to adjust the UID range in parenthases below.
-# ALSO NOTE: We weed out any user with a home dir not in standard locations because interactive users shouldn't have those paths as a home dir. Add or removed directory paths as needed below.
+# Inspect local passwd records numerically; do not expand UID ranges in the shell.
 - name: "PRELIM | RHEL-07-020680 | RHEL-07-020710 | RHEL-07-020720 | RHEL-07-020730 | Gather local interactive user directories"
-  ansible.builtin.shell: "getent passwd { {{ rhel7stig_int_gid }}..65535} | cut -d: -f6 | sort -u | grep -v '/var/' | grep -v '/nonexistent/*' | grep -v '/run/*'"
-  # rhel_07_020680_getent.stdout_lines is defined
+  ansible.builtin.command:
+      argv:
+          - /usr/bin/awk
+          - '-F:'
+          - '-v'
+          - "min_uid={{ rhel7stig_int_gid | int }}"
+          - >-
+              $3 >= min_uid && $3 <= 65535 && $3 != 65534 &&
+              $7 !~ /(^|\/)(nologin|false)$/ && $6 ~ /^\// && $6 != "/" &&
+              $6 !~ /^\/(var|nonexistent|run)(\/|$)/ { print $6 }
+          - /etc/passwd
   changed_when: false
-  failed_when: false
+  check_mode: false
   register: rhel_07_020680_getent
   tags:
       - RHEL-07-020680
       - RHEL-07-020710
       - RHEL-07-020720
       - RHEL-07-020730
+      - RHEL-07-021040
       - complexity-high
 
 - name: "PRELIM | RHEL-07-020680 | RHEL-07-020710 | RHEL-07-020720 | RHEL-07-020730 | Set fact for home directory paths for interactive users"
   ansible.builtin.set_fact:
-      rhel_07_stig_interactive_homedir_results: "{{ rhel_07_020680_getent.stdout_lines }}"
+      rhel_07_stig_interactive_homedir_results: "{{ rhel_07_020680_getent.stdout_lines | unique | sort }}"
   when:
       - rhel_07_020680_getent.stdout_lines is defined
   tags:
@@ -389,6 +370,42 @@
       - RHEL-07-020710
       - RHEL-07-020720
       - RHEL-07-020730
+      - RHEL-07-021040
+      - complexity-high
+
+- name: "PRELIM | RHEL-07-020710 | RHEL-07-020720 | RHEL-07-020730 | RHEL-07-021040 | AUDIT | Find ini files for interactive users."
+  ansible.builtin.find:
+      paths: "{{ rhel_07_stig_interactive_homedir_results | default([]) }}"
+      patterns: '.*'
+      excludes: '*history*'
+      file_type: file
+      hidden: true
+      recurse: false
+      follow: false
+  register: rhel_07_020710_ini_file_list
+  when:
+      - >-
+          rhel_07_021040 or
+          (rhel7stig_disruption_high and (rhel_07_020710 or rhel_07_020720 or rhel_07_020730))
+  tags:
+      - RHEL-07-020710
+      - RHEL-07-020720
+      - RHEL-07-020730
+      - RHEL-07-021040
+      - complexity-high
+
+- name: "PRELIM | Set absolute initialization-file paths for interactive users"
+  ansible.builtin.set_fact:
+      rhel_07_stig_interactive_homedir_inifiles: "{{ rhel_07_020710_ini_file_list.files | map(attribute='path') | sort | list }}"
+  when:
+      - >-
+          rhel_07_021040 or
+          (rhel7stig_disruption_high and (rhel_07_020710 or rhel_07_020720 or rhel_07_020730))
+  tags:
+      - RHEL-07-020710
+      - RHEL-07-020720
+      - RHEL-07-020730
+      - RHEL-07-021040
       - complexity-high
 
 - name: "PRELIM | RHEL-07-021100 | RHEL-07-031000 | RHEL-07-031010 | Ensure rsyslog is installed when required."

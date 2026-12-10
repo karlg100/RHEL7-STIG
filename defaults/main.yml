@@ -30,12 +30,15 @@ rhel7stig_add_updated_repo: false
 # Allow audit to setup the requirements including installing git (if option chosen and downloading and adding goss binary to system)
 setup_audit: false
 
-# enable audits to run - this runs the audit and get the latest content
+# Run pre/post-remediation audits; setup_audit controls provisioning separately.
 run_audit: false
 # Run heavy tests - some tests can have more impact on a system enabling these can have greater impact on a system
 audit_run_heavy_tests: true
 
-## Only run Audit do not remediate
+## Run the audit before remediation prerequisites and end this host in the play.
+# With setup_audit=false, preinstall the executable audit binary, audit content
+# (run_audit.sh, goss.yml, vars directory), and audit_log_dir. Audit variables
+# and result files are still written; no remediation or package setup is run.
 audit_only: false
 ### As part of audit_only ###
 # This will enable files to be copied back to control node in audit_only mode
@@ -450,9 +453,9 @@ rhel7stig_time_service_configs:
           server 3.rhel.pool.ntp.org iburst maxpoll 10
     ntpd:
         conf: /etc/ntp.conf
-        lines:
-            - regexp: ^#?maxpoll
-              line: maxpoll 10
+        lines: []
+# RHEL-07-040500: maximum NTP polling exponent (3 through 16).
+rhel7stig_ntpd_maxpoll: 10
 
 # The firewall to be used
 rhel7stig_firewall_service: firewalld
@@ -484,6 +487,9 @@ rhel7stig_ssh_kex: "{{ rhel7stig_fips_kex }}"
 # If not required, remove vsftpd.
 rhel7stig_vsftpd_required: false
 
+# RHEL-07-040820: retain libreswan when IPsec tunnels are explicitly authorized.
+rhel7stig_libreswan_required: false
+
 # RHEL-07-040500
 # If not required, remove tftp
 rhel7stig_tftp_required: false
@@ -511,11 +517,15 @@ rhel7stig_boot_superuser: root
 rhel7stig_grub_bootloader_validorder: "set root='hd0,1'"
 
 # RHEL-07-040200 Path for cacrt bundle that holds LDAP certs for tls transport
-rhel_07_040200_cabundle_path: etc/pki/tls/certs/ca-bundle.crt
+rhel_07_040200_cabundle_path: /etc/pki/tls/certs/ca-bundle.crt
 
 # AIDE settings
-# Set to false for fire and forget mode
+# Set to false for tracked asynchronous initialization. Both modes finish
+# successfully before promoting the new database.
 rhel7stig_wait_for_aide_init: true
+# Asynchronous initialization timeout and poll interval (minimum one second), in seconds.
+rhel7stig_aide_init_timeout: 3600
+rhel7stig_aide_init_poll: 10
 rhel7stig_aide_handler: "{{ (rhel7stig_wait_for_aide_init) | ternary('init aide and wait','init aide') }}"
 
 # Set to false to not overwrite an existing AIDE DB

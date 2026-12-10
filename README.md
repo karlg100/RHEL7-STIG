@@ -16,7 +16,7 @@ The inherited role targets **DISA RHEL 7 STIG Version 3, Release 15**, dated Jul
 
 The starting code is the upstream V3R15 baseline, whose `main` and `devel` trees matched when this fork was established. Upstream release tag `2.0.0` points to commit `b6df58de076e62ae6f34a24e1896aa9a6a924db5`. Inherited tags and historical changelog headings are upstream history, not community releases.
 
-**No community release has been published yet.** Initial findings from review against the DISA STIG are under review, and remediation fixes remain pending. The initial community change establishes documentation, ownership and contribution infrastructure; it does not validate the inherited controls on RHEL 7 hosts. See [ChangeLog.md](ChangeLog.md) and [open issues](https://github.com/karlg100/RHEL7-STIG/issues) as this work progresses.
+**Community release 2.1.0** is the first community release after upstream `2.0.0`. It includes 27 runtime fixes covering authentication, permissions, boot configuration, auditing, desktop controls and networking, plus independent community documentation and static CI. The benchmark remains V3R15. See [ChangeLog.md](ChangeLog.md) for the changes and validation limits.
 
 ## Community support and contributions
 
@@ -43,14 +43,14 @@ The inherited `rhel7stig_skip_reboot` default is `true`. Setting it to `false` e
 
 ## Install from the community repository
 
-Install this role directly from Git. Select a reviewed full commit ID from this fork until a community release is available, and record the matching dependency versions. Replace the placeholder before using this requirements file:
+Install this role directly from Git and pin the community release or a reviewed full commit ID. Record the matching dependency versions. Replace `<repository>` with the Git URL of this community repository before using this requirements file:
 
 ```yaml
 roles:
   - name: rhel7_stig
-    src: https://github.com/karlg100/RHEL7-STIG.git
+    src: "<repository>"
     scm: git
-    version: "REPLACE_WITH_REVIEWED_FULL_COMMIT_ID"
+    version: "2.1.0"
 ```
 
 ```sh
@@ -88,23 +88,25 @@ Category imports provide the case-sensitive tags `cat1`, `cat2` and `cat3`. Indi
 ansible-playbook --list-tasks -i inventory.yml --tags RHEL-07-010060 site.yml
 ```
 
+AIDE initialization with `rhel7stig_wait_for_aide_init: false` uses tracked asynchronous execution and waits for success before promoting the database. `rhel7stig_aide_init_timeout` (default 3600 seconds) bounds the job; `rhel7stig_aide_init_poll` (default 10 seconds) is bounded to at least one second. Initialization failure leaves the existing live database in place.
+
 ## Optional Goss auditing
 
 The inherited role integrates with the separate upstream [ansible-lockdown/RHEL7-STIG-Audit](https://github.com/ansible-lockdown/RHEL7-STIG-Audit) repository and [Goss](https://github.com/goss-org/goss). This community fork does not own or maintain that audit repository.
 
 `run_audit` and `setup_audit` default to `false`. Audit configuration lives in [defaults/main.yml](defaults/main.yml), [vars/audit.yml](vars/audit.yml) and the [audit tasks](tasks/pre_remediation_audit.yml). The inherited defaults select Goss `v0.4.8` and the audit content ref `benchmark_v3r15`. Review the selected content and verify availability before enabling it.
 
-The current preliminary-task conditions require `setup_audit` as well as `run_audit` or `audit_only` to enter the pre-audit path. **Do not rely on `audit_only: true` alone to prevent remediation:** with the default `setup_audit: false`, the role skips the audit path and its stop-play task, then continues into enabled remediation categories. Even when the audit path is selected, setup can install packages and write audit content. Audit-only operation has not been qualified by the initial community baseline; review the task conditions and validate the complete configuration before use.
+`audit_only: true` enters the audit path before remediation prerequisites and stops that host in the current play after reporting results. Other hosts retain their selected mode. With `setup_audit: false`, provide an executable audit binary, `run_audit.sh`, `goss.yml`, the audit variables directory, and the output directory in advance. Missing dependencies fail before remediation. Set `setup_audit: true` to provision the audit binary and content; the Git option can install Git. Both modes write audit variables and result files. Tag selection cannot enable remediation on an audit-only host; explicitly skipping `always` also skips the audit entry. Container regression checks cover this control flow, not the completeness or operational impact of the external audit content.
 
 Audit output is supporting evidence, not a certification of STIG compliance. Check the scanner version, content revision, exclusions and manual-review requirements against the benchmark used for your assessment.
 
 ## Branches and releases
 
 - **`devel`** is the default development branch and the target for contributions.
-- **`main`** holds the reviewed baseline and is the branch for future community releases.
+- **`main`** holds reviewed community releases.
 - Topic branches contain individual changes and are proposed through pull requests into `devel`.
 
-Review the changelog, affected controls and defaults when adopting another revision. Pin a reviewed commit or, when available, a community release tag. Git release versions and DISA benchmark revisions are separate identifiers.
+Review the changelog, affected controls and defaults when adopting another revision. Pin a reviewed commit or a community release tag. Git release versions and DISA benchmark revisions are separate identifiers.
 
 ## Validation
 
@@ -126,7 +128,9 @@ Optional [pre-commit hooks](.pre-commit-config.yaml) provide additional local ch
 
 ## Known limitations and current work
 
-Initial DISA audit findings are under review; control fixes and host validation remain pending. The community setup change leaves inherited remediation behavior unchanged. Legacy operating-system and Python dependencies, unsupported full-role check mode, and the inherited audit integration need consideration when preparing a test environment.
+Release 2.1.0 corrects the documented defects and includes focused regression tests of actual role tasks, handlers and templates. Container checks cover file contents and metadata, task selection, notifications and available native configuration parsers. Controlled commands are used where containers cannot exercise host facilities.
+
+These checks do not establish full-role convergence, firmware boot, kernel FIPS or NFS behavior, interactive login, physical smartcard or wireless behavior, or STIG compliance. Validate those paths on a representative disposable host. Legacy operating-system and Python dependencies, unsupported full-role check mode and the separate audit integration still apply.
 
 Report reproducible problems through [this fork's issue tracker](https://github.com/karlg100/RHEL7-STIG/issues), following [SUPPORT.md](SUPPORT.md). Include the relevant STIG control and benchmark revision so proposed fixes can be assessed against the same requirement.
 

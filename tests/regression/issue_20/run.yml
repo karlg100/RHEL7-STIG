@@ -1,0 +1,47 @@
+---
+- name: Verify documentation summaries use the current audit output
+  hosts: all
+  gather_facts: false
+  vars:
+      role_under_test: "{{ playbook_dir }}/../../.."
+      audit_format: documentation
+      run_audit: true
+      audit_bin: /bin/true
+  tasks:
+      - name: Create an isolated audit fixture
+        ansible.builtin.tempfile:
+            state: directory
+            prefix: rhel7-stig-issue20-
+        register: audit_fixture
+
+      - name: Install a deterministic audit command fixture
+        ansible.builtin.copy:
+            dest: "{{ audit_fixture.path }}/run_audit.sh"
+            mode: '0755'
+            content: |
+                #!/bin/sh
+                while [ "$#" -gt 0 ]; do
+                    case "$1" in
+                        -o) output=$2; shift 2 ;;
+                        *) shift ;;
+                    esac
+                done
+                printf 'Results: %s\nCount: 2, Failed: 0\n' "${output##*/}" > "$output"
+
+      - name: Check consecutive output files
+        ansible.builtin.include_tasks: case.yml
+        loop:
+            - first
+            - second
+        loop_control:
+            loop_var: audit_case
+        vars:
+            audit_conf_dir: "{{ audit_fixture.path }}"
+            audit_vars_path: "{{ audit_fixture.path }}/unused-vars.yml"
+            pre_audit_outfile: "{{ audit_fixture.path }}/pre.documentation"
+            post_audit_outfile: "{{ audit_fixture.path }}/{{ audit_case }}.documentation"
+
+      - name: Remove the owned fixture directory
+        ansible.builtin.file:
+            path: "{{ audit_fixture.path }}"
+            state: absent

@@ -1,0 +1,103 @@
+---
+- name: Verify audit architecture selection and binary transfer
+  hosts: all
+  gather_facts: false
+  vars:
+      role_under_test: "{{ playbook_dir }}/../../.."
+      ansible_facts:
+          machine: "{{ fixture_machine }}"
+      get_audit_binary_method: "{{ fixture_method | default('download') }}"
+      audit_bin_copy_location: "{{ playbook_dir }}/binary.txt"
+      fixture_failure: false
+  tasks:
+      - name: Create a private download fixture
+        ansible.builtin.tempfile:
+            state: directory
+            prefix: rhel7-stig-issue26-
+        register: architecture_fixture
+
+      - name: Seed architecture-specific download files
+        ansible.builtin.copy:
+            src: binary.txt
+            dest: "{{ architecture_fixture.path }}/goss-linux-{{ item }}"
+            mode: '0644'
+        loop:
+            - amd64
+            - arm64
+
+      - name: Read the expected SHA256
+        ansible.builtin.stat:
+            path: "{{ architecture_fixture.path }}/goss-linux-arm64"
+            checksum_algorithm: sha256
+        register: binary_checksum
+
+      - name: Exercise the actual audit setup
+        block:
+            - name: Execute role download or copy logic
+              ansible.builtin.include_role:
+                  name: "{{ role_under_test }}"
+                  tasks_from: LE_audit_setup.yml
+              vars:
+                  audit_bin_url: "file://{{ architecture_fixture.path }}/goss-linux-"
+                  audit_bin: "{{ architecture_fixture.path }}/installed-goss"
+                  audit_bin_version:
+                      AMD64_checksum: "sha256:{{ binary_checksum.stat.checksum }}"
+                      ARM64_checksum: "sha256:{{ binary_checksum.stat.checksum }}"
+
+            - name: Reject unexpected success for an unsupported architecture
+              ansible.builtin.assert:
+                  that: not fixture_failure
+        rescue:
+            - name: Require the explicit unsupported-architecture diagnostic
+              ansible.builtin.assert:
+                  that:
+                      - fixture_failure
+                      - "'Unsupported audit binary architecture' in ansible_failed_result.msg"
+
+      - name: Inspect the transferred binary
+        ansible.builtin.stat:
+            path: "{{ architecture_fixture.path }}/installed-goss"
+            checksum_algorithm: sha256
+        register: installed_binary
+
+      - name: Verify transfer and selected architecture
+        ansible.builtin.assert:
+            that:
+                - installed_binary.stat.exists
+                - installed_binary.stat.checksum == binary_checksum.stat.checksum
+                - installed_binary.stat.mode == '0555'
+                - "get_audit_binary_method == 'copy' or audit_pkg_arch_name == fixture_expected"
+        when: not fixture_failure
+
+      - name: Repeat the successful transfer
+        ansible.builtin.include_role:
+            name: "{{ role_under_test }}"
+            tasks_from: LE_audit_setup.yml
+        vars:
+            audit_bin_url: "file://{{ architecture_fixture.path }}/goss-linux-"
+            audit_bin: "{{ architecture_fixture.path }}/installed-goss"
+            audit_bin_version:
+                AMD64_checksum: "sha256:{{ binary_checksum.stat.checksum }}"
+                ARM64_checksum: "sha256:{{ binary_checksum.stat.checksum }}"
+        when: not fixture_failure
+
+      - name: Inspect the repeated transfer
+        ansible.builtin.stat:
+            path: "{{ architecture_fixture.path }}/installed-goss"
+        register: repeated_binary
+        when: not fixture_failure
+
+      - name: Require an unchanged file on the repeat run
+        ansible.builtin.assert:
+            that: repeated_binary.stat.mtime == installed_binary.stat.mtime
+        when: not fixture_failure
+
+      - name: Verify unsupported architectures cause no download
+        ansible.builtin.assert:
+            that: not installed_binary.stat.exists
+        when: fixture_failure
+
+      - name: Remove the owned fixture
+        ansible.builtin.file:
+            path: "{{ architecture_fixture.path }}"
+            state: absent
