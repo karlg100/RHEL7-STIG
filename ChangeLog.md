@@ -1,5 +1,16 @@
 # Changelog
 
+## Community release 2.1.1
+
+This patch release corrects password-aging behavior in `RHEL-07-010250` and `RHEL-07-010260`. The DISA RHEL 7 STIG V3R15 benchmark and the default maximum password age of 60 days remain unchanged.
+
+- Use `rhel7stig_login_defaults.pass_max_days` consistently for new-account defaults, existing-account discovery and `chage -M`; existing accounts previously used a hard-coded 60 days.
+- Apply the selected value as an independent ceiling for `/etc/login.defs` and each applicable account. Preserve shorter or equal positive values, including unchanged account records and password-change dates. Tighten excessive values and supported unlimited values under the existing account exclusions and mutation gates.
+- Validate the selected ceiling and interpret native numeric formats before comparison. Reject zero, ambiguous, malformed and out-of-range values before the affected control writes data. The controls run separately: an account diagnostic does not roll back an earlier `/etc/login.defs` change.
+- Document the ceiling, variable precedence and retained account password-date reset. Explicit ceilings above 60 days do not satisfy V3R15.
+
+Validation covered 90 accepted native cases and 137 Ansible invocations on CentOS Linux 7.9.2009 AltArch aarch64 with shadow-utils 4.6-5.el7, target Python 3.6.8 and an Ansible core 2.16.14 controller. The selected source tasks and original category/remediation wrappers exercised native account creation and aging tools, preservation, tightening, invalid inputs, repeat runs, tags and disabled paths. A formatting-only follow-up preserved all 90 executed task fixtures byte-for-byte. Static CI also passed. These focused checks do not establish full-role convergence, full-host behavior, interactive login, reboot or scanner/STIG acceptance.
+
 ## Community release 2.1.0
 
 The first community release continues independent maintenance against DISA RHEL 7 STIG V3R15 (July 24, 2024). The benchmark, inherited minimum Ansible version and original license remain unchanged. This release does not extend operating-system support or establish STIG compliance.
