@@ -711,168 +711,135 @@
 
 - name: MEDIUM | RHEL-07-010250 | PATCH | Configure the default maximum password lifetime in /etc/login.defs.
   when:
-    - rhel_07_010250
+      - rhel_07_010250
   tags:
-    - RHEL-07-010250
-    - CAT2
-    - CCI-000199
-    - SRG-OS-000076-GPOS-00044
-    - SV-204420r982200_rule
-    - V-204420
-    - login
+      - RHEL-07-010250
+      - CAT2
+      - CCI-000199
+      - SRG-OS-000076-GPOS-00044
+      - SV-204420r982200_rule
+      - V-204420
+      - login
   block:
-    - name: Validate the selected maximum password-age ceiling
-      ansible.builtin.assert:
-        that:
-          - ((rhel7stig_login_defaults.pass_max_days | default('60')) | string) is match('^[1-9][0-9]*$')
-          - ((rhel7stig_login_defaults.pass_max_days | default('60')) | string) == ((rhel7stig_login_defaults.pass_max_days
-            | default('60')) | int | string)
-          - (rhel7stig_login_defaults.pass_max_days | default('60')) | int <= 2147483647
-        fail_msg: rhel7stig_login_defaults.pass_max_days must be a positive canonical decimal integer no greater than 2147483647.
-          No password-age file change was made.
-        quiet: true
-    - name: Check whether the password-age defaults file exists
-      ansible.builtin.stat:
-        path: /etc/login.defs
-      register: _rhel7_max_age_file
-    - name: Read the current maximum password-age setting
-      ansible.builtin.slurp:
-        src: /etc/login.defs
-      register: _rhel7_max_age_read
-      when: _rhel7_max_age_file.stat.exists
-    - name: Reject NUL bytes before interpreting the password-age file
-      ansible.builtin.assert:
-        that:
-          - _rhel7_max_age_nul not in (_rhel7_max_age_read.content | default('') | b64decode)
-        fail_msg: A NUL byte was found in /etc/login.defs. Native parsing is ambiguous; no file change was made.
-        quiet: true
-    - name: Require one unambiguous active maximum password-age directive
-      ansible.builtin.assert:
-        that:
-          - _rhel7_max_age_lines | length <= 1
-        fail_msg: Multiple active PASS_MAX_DAYS directives were found in /etc/login.defs. Resolve the ambiguity before applying
-          the ceiling; no file change was made.
-        quiet: true
-    - name: Require a supported native maximum password-age value
-      ansible.builtin.assert:
-        that:
-          - (_rhel7_max_age_lines | length == 0) or ((_rhel7_max_age_lines | first) is match('^[ \t]*PASS_MAX_DAYS[ \t]+(?:-1|[+]?(?:0[xX][0-9a-fA-F]+|0[0-7]*|[1-9][0-9]*))[
-            \t\r]*$'))
-        fail_msg: PASS_MAX_DAYS must contain one native integer token or exact -1. Empty, malformed, inline-comment and unsupported
-          negative values require review; no file change was made.
-        quiet: true
-    - name: Reject maximum password-age values outside the native integer range
-      ansible.builtin.assert:
-        that:
-          - (_rhel7_max_age_lines | length == 0) or (_rhel7_max_age_value | int <= 2147483647)
-        fail_msg: PASS_MAX_DAYS exceeds the native integer range (2147483647). It cannot be safely interpreted; no file change
-          was made.
-        quiet: true
-    - name: Preserve the special zero-day password-age policy for manual review
-      ansible.builtin.assert:
-        that:
-          - (_rhel7_max_age_lines | length == 0) or (_rhel7_max_age_value | int != 0)
-        fail_msg: PASS_MAX_DAYS resolves to zero, which can force password expiry. Refusing to increase this special policy;
-          no file change was made.
-        quiet: true
-    - name: Set a missing or excessive maximum password age without raising a shorter policy
-      ansible.builtin.lineinfile:
-        path: /etc/login.defs
-        regexp: ^[ \t]*PASS_MAX_DAYS(?:[ \t].*|$)
-        line: PASS_MAX_DAYS {{ (rhel7stig_login_defaults.pass_max_days | default('60')) }}
-        create: true
-        mode: '0644'
-      when:
-        - (_rhel7_max_age_lines | length == 0) or (_rhel7_max_age_value | int == -1) or (_rhel7_max_age_value | int > (rhel7stig_login_defaults.pass_max_days
-          | default('60')) | int)
+      - name: Validate the selected maximum password-age ceiling
+        ansible.builtin.assert:
+            that:
+                - ((rhel7stig_login_defaults.pass_max_days | default('60')) | string) is match('^[1-9][0-9]*$')
+                - ((rhel7stig_login_defaults.pass_max_days | default('60')) | string) == ((rhel7stig_login_defaults.pass_max_days | default('60')) | int | string)
+                - (rhel7stig_login_defaults.pass_max_days | default('60')) | int <= 2147483647
+            fail_msg: rhel7stig_login_defaults.pass_max_days must be a positive canonical decimal integer no greater than 2147483647. No password-age file change was made.
+            quiet: true
+      - name: Check whether the password-age defaults file exists
+        ansible.builtin.stat:
+            path: /etc/login.defs
+        register: _rhel7_max_age_file
+      - name: Read the current maximum password-age setting
+        ansible.builtin.slurp:
+            src: /etc/login.defs
+        register: _rhel7_max_age_read
+        when: _rhel7_max_age_file.stat.exists
+      - name: Reject NUL bytes before interpreting the password-age file
+        ansible.builtin.assert:
+            that:
+                - _rhel7_max_age_nul not in (_rhel7_max_age_read.content | default('') | b64decode)
+            fail_msg: A NUL byte was found in /etc/login.defs. Native parsing is ambiguous; no file change was made.
+            quiet: true
+      - name: Require one unambiguous active maximum password-age directive
+        ansible.builtin.assert:
+            that:
+                - _rhel7_max_age_lines | length <= 1
+            fail_msg: Multiple active PASS_MAX_DAYS directives were found in /etc/login.defs. Resolve the ambiguity before applying the ceiling; no file change was made.
+            quiet: true
+      - name: Require a supported native maximum password-age value
+        ansible.builtin.assert:
+            that:
+                - (_rhel7_max_age_lines | length == 0) or ((_rhel7_max_age_lines | first) is match('^[ \t]*PASS_MAX_DAYS[ \t]+(?:-1|[+]?(?:0[xX][0-9a-fA-F]+|0[0-7]*|[1-9][0-9]*))[ \t\r]*$'))
+            fail_msg: PASS_MAX_DAYS must contain one native integer token or exact -1. Empty, malformed, inline-comment and unsupported negative values require review; no file change was made.
+            quiet: true
+      - name: Reject maximum password-age values outside the native integer range
+        ansible.builtin.assert:
+            that:
+                - (_rhel7_max_age_lines | length == 0) or (_rhel7_max_age_value | int <= 2147483647)
+            fail_msg: PASS_MAX_DAYS exceeds the native integer range (2147483647). It cannot be safely interpreted; no file change was made.
+            quiet: true
+      - name: Preserve the special zero-day password-age policy for manual review
+        ansible.builtin.assert:
+            that:
+                - (_rhel7_max_age_lines | length == 0) or (_rhel7_max_age_value | int != 0)
+            fail_msg: PASS_MAX_DAYS resolves to zero, which can force password expiry. Refusing to increase this special policy; no file change was made.
+            quiet: true
+      - name: Set a missing or excessive maximum password age without raising a shorter policy
+        ansible.builtin.lineinfile:
+            path: /etc/login.defs
+            regexp: ^[ \t]*PASS_MAX_DAYS(?:[ \t].*|$)
+            line: PASS_MAX_DAYS {{ (rhel7stig_login_defaults.pass_max_days | default('60')) }}
+            create: true
+            mode: '0644'
+        when:
+            - (_rhel7_max_age_lines | length == 0) or (_rhel7_max_age_value | int == -1) or (_rhel7_max_age_value | int > (rhel7stig_login_defaults.pass_max_days | default('60')) | int)
   vars:
-    _rhel7_max_age_line_feed: '
-
-      '
-    _rhel7_max_age_lines: '{{ (_rhel7_max_age_read.content | default('''') | b64decode).split(_rhel7_max_age_line_feed) |
-      select(''match'', ''^\s*PASS_MAX_DAYS'') | list }}'
-    _rhel7_max_age_token: '{{ (_rhel7_max_age_lines | first | default('''')) | regex_replace(''^[ \t]*PASS_MAX_DAYS[ \t]*'',
-      '''') | regex_replace(''[ \t\r]+$'', '''') }}'
-    _rhel7_max_age_value: '{{ (_rhel7_max_age_token | int(base=16)) if (_rhel7_max_age_token is match(''^[+]?0[xX]'')) else
-      ((_rhel7_max_age_token | int(base=8)) if (_rhel7_max_age_token is match(''^[+]?0[0-7]*$'')) else (_rhel7_max_age_token
-      | int(base=10))) }}'
-    _rhel7_max_age_nul: "\0"
+      _rhel7_max_age_line_feed: "\n"
+      _rhel7_max_age_lines: '{{ (_rhel7_max_age_read.content | default('''') | b64decode).split(_rhel7_max_age_line_feed) | select(''match'', ''^\s*PASS_MAX_DAYS'') | list }}'
+      _rhel7_max_age_token: '{{ (_rhel7_max_age_lines | first | default('''')) | regex_replace(''^[ \t]*PASS_MAX_DAYS[ \t]*'', '''') | regex_replace(''[ \t\r]+$'', '''') }}'
+      _rhel7_max_age_value: '{{ (_rhel7_max_age_token | int(base=16)) if (_rhel7_max_age_token is match(''^[+]?0[xX]'')) else ((_rhel7_max_age_token | int(base=8)) if (_rhel7_max_age_token is match(''^[+]?0[0-7]*$'')) else (_rhel7_max_age_token | int(base=10))) }}'
+      _rhel7_max_age_nul: "\0"
 
 - name: MEDIUM | RHEL-07-010260 | Configure the maximum password lifetime for existing user accounts.
   block:
-    - name: Validate the selected maximum password-age ceiling
-      ansible.builtin.assert:
-        fail_msg: The selected maximum password age must be a positive canonical decimal integer no greater than 2147483647.
-          No account aging change was made.
-        quiet: true
-        that:
-          - ((rhel7stig_login_defaults.pass_max_days | default('60')) | string) is match('^[1-9][0-9]*$')
-          - ((rhel7stig_login_defaults.pass_max_days | default('60')) | string) == ((rhel7stig_login_defaults.pass_max_days
-            | default('60')) | int | string)
-          - (rhel7stig_login_defaults.pass_max_days | default('60')) | int <= 2147483647
-    - name: MEDIUM | RHEL-07-010260 | AUDIT | Validate applicable shadow maximum ages before changing accounts.
-      ansible.builtin.command:
-        argv:
-          - awk
-          - '-F:'
-          - |-
-            { seen[$1]++ }
-            $1 !~ /^root$/ && $2 !~ /^[!*]/ {
-                applicable[$1] = 1
-                value = $5
-                sub(/^\+/, "", value)
-                sub(/^0+/, "", value)
-                if (NF != 9 ||
-                    !($5 == "" || $5 == "-1" ||
-                      ($5 ~ /^[+]?[0-9]+$/ && value != "" &&
-                       (length(value) < 10 || (length(value) == 10 && "x" value <= "x2147483647"))))) invalid = 1
-            }
-            END {
-                for (user in applicable) if (seen[user] > 1) invalid = 1
-                exit invalid ? 2 : 0
-            }
-          - /etc/shadow
-      changed_when: false
-      failed_when: false
-      check_mode: false
-      register: _rhel7_shadow_max_age_validation
-      when: rhel7stig_disruption_high
-    - name: MEDIUM | RHEL-07-010260 | AUDIT | Require safe unambiguous account maximum ages.
-      ansible.builtin.assert:
-        that:
-          - _rhel7_shadow_max_age_validation.rc == 0
-        fail_msg: Applicable shadow entries have zero, malformed, out-of-range or duplicate maximum-age data, or could not
-          be read. Review these entries before remediation; no account aging or password-date change was made.
-        quiet: true
-      when: rhel7stig_disruption_high
-    - name: MEDIUM | RHEL-07-010260 | AUDIT | Configure the maximum password lifetime for existing user accounts.
-      ansible.builtin.shell: 'awk -F: ''$1 !~ /^root$/ && $2 !~ /^[!*]/ && ($5 == "" || $5 == "-1" || $5 + 0 > {{ (rhel7stig_login_defaults.pass_max_days
-        | default(''60'')) }}) {print $1}'' /etc/shadow'
-      changed_when: false
-      check_mode: false
-      register: rhel_07_010260_audit
-    - name: MEDIUM | RHEL-07-010260 | PATCH | Reset password timeout to prevent locking out user.
-      ansible.builtin.shell: chage -d '-1 day' {{ item }}
-      check_mode: '{{ rhel7stig_disruptive_check_mode }}'
-      with_items:
-        - '{{ rhel_07_010260_audit.stdout_lines }}'
-    - name: MEDIUM | RHEL-07-010260 | PATCH | Configure the maximum password lifetime for existing user accounts.
-      ansible.builtin.shell: chage -M {{ rhel7stig_login_defaults.pass_max_days | default('60') }} {{ item }}
-      check_mode: '{{ rhel7stig_disruptive_check_mode }}'
-      with_items:
-        - '{{ rhel_07_010260_audit.stdout_lines }}'
+      - name: Validate the selected maximum password-age ceiling
+        ansible.builtin.assert:
+            fail_msg: The selected maximum password age must be a positive canonical decimal integer no greater than 2147483647. No account aging change was made.
+            quiet: true
+            that:
+                - ((rhel7stig_login_defaults.pass_max_days | default('60')) | string) is match('^[1-9][0-9]*$')
+                - ((rhel7stig_login_defaults.pass_max_days | default('60')) | string) == ((rhel7stig_login_defaults.pass_max_days | default('60')) | int | string)
+                - (rhel7stig_login_defaults.pass_max_days | default('60')) | int <= 2147483647
+      - name: MEDIUM | RHEL-07-010260 | AUDIT | Validate applicable shadow maximum ages before changing accounts.
+        ansible.builtin.command:
+            argv:
+                - awk
+                - '-F:'
+                - "{ seen[$1]++ }\n$1 !~ /^root$/ && $2 !~ /^[!*]/ {\n    applicable[$1] = 1\n    value = $5\n    sub(/^\\+/, \"\", value)\n    sub(/^0+/, \"\", value)\n    if (NF != 9 ||\n        !($5 == \"\" || $5 == \"-1\" ||\n          ($5 ~ /^[+]?[0-9]+$/ && value != \"\" &&\n           (length(value) < 10 || (length(value) == 10 && \"x\" value <= \"x2147483647\"))))) invalid = 1\n}\nEND {\n    for (user in applicable) if (seen[user] > 1) invalid = 1\n    exit invalid ? 2 : 0\n}"
+                - /etc/shadow
+        changed_when: false
+        failed_when: false
+        check_mode: false
+        register: _rhel7_shadow_max_age_validation
+        when: rhel7stig_disruption_high
+      - name: MEDIUM | RHEL-07-010260 | AUDIT | Require safe unambiguous account maximum ages.
+        ansible.builtin.assert:
+            that:
+                - _rhel7_shadow_max_age_validation.rc == 0
+            fail_msg: Applicable shadow entries have zero, malformed, out-of-range or duplicate maximum-age data, or could not be read. Review these entries before remediation; no account aging or password-date change was made.
+            quiet: true
+        when: rhel7stig_disruption_high
+      - name: MEDIUM | RHEL-07-010260 | AUDIT | Configure the maximum password lifetime for existing user accounts.
+        ansible.builtin.shell: 'awk -F: ''$1 !~ /^root$/ && $2 !~ /^[!*]/ && ($5 == "" || $5 == "-1" || $5 + 0 > {{ (rhel7stig_login_defaults.pass_max_days | default(''60'')) }}) {print $1}'' /etc/shadow'
+        changed_when: false
+        check_mode: false
+        register: rhel_07_010260_audit
+      - name: MEDIUM | RHEL-07-010260 | PATCH | Reset password timeout to prevent locking out user.
+        ansible.builtin.shell: chage -d '-1 day' {{ item }}
+        check_mode: '{{ rhel7stig_disruptive_check_mode }}'
+        with_items:
+            - '{{ rhel_07_010260_audit.stdout_lines }}'
+      - name: MEDIUM | RHEL-07-010260 | PATCH | Configure the maximum password lifetime for existing user accounts.
+        ansible.builtin.shell: chage -M {{ rhel7stig_login_defaults.pass_max_days | default('60') }} {{ item }}
+        check_mode: '{{ rhel7stig_disruptive_check_mode }}'
+        with_items:
+            - '{{ rhel_07_010260_audit.stdout_lines }}'
   when:
-    - rhel_07_010260
-    - rhel7stig_disruptive
+      - rhel_07_010260
+      - rhel7stig_disruptive
   tags:
-    - RHEL-07-010260
-    - CAT2
-    - CCI-000199
-    - SRG-OS-000076-GPOS-00044
-    - SV-204421r982200_rule
-    - V-204421
-    - disruption-high
-    - password
+      - RHEL-07-010260
+      - CAT2
+      - CCI-000199
+      - SRG-OS-000076-GPOS-00044
+      - SV-204421r982200_rule
+      - V-204421
+      - disruption-high
+      - password
 
 - name: "MEDIUM | RHEL-07-010270 | The Red Hat Enterprise Linux operating system must be configured so that passwords are prohibited from reuse for a minimum of five generations."
   block:
