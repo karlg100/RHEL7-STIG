@@ -90,6 +90,50 @@ ansible-playbook --list-tasks -i inventory.yml --tags RHEL-07-010060 site.yml
 
 AIDE initialization with `rhel7stig_wait_for_aide_init: false` uses tracked asynchronous execution and waits for success before promoting the database. `rhel7stig_aide_init_timeout` (default 3600 seconds) bounds the job; `rhel7stig_aide_init_poll` (default 10 seconds) is bounded to at least one second. Initialization failure leaves the existing live database in place.
 
+### Maximum password lifetime
+
+`rhel7stig_login_defaults.pass_max_days` controls the maximum password age for both
+new-account defaults (`RHEL-07-010250`) and existing accounts (`RHEL-07-010260`). Its
+default remains **60 days**, matching RHEL 7 STIG V3R15. A shorter site policy can be
+selected through inventory, group/host variables or extra vars, for example:
+
+```yaml
+rhel7stig_login_defaults:
+    pass_max_days: 30
+```
+
+The same setting is used in `/etc/login.defs`, existing-account discovery and
+`chage -M`. A missing `pass_max_days` key retains the existing 60-day fallback.
+Normal Ansible variable precedence applies; preserve any other customized members
+when overriding this mapping. An explicit value above 60 is honored as a site policy
+but does not satisfy the V3R15 maximum.
+
+The selected value is a ceiling, applied independently to `/etc/login.defs` and
+each applicable account. A valid positive local value at or below that ceiling is
+preserved, including the complete file bytes or untouched account record and
+password-change date. A higher value is tightened. Missing or comment-only
+`PASS_MAX_DAYS` directives and the native unlimited value `-1` receive the selected
+ceiling. Native decimal, octal and hexadecimal login.defs values are interpreted
+before comparison; duplicate directives, zero, malformed values, inline comments
+and values outside the native integer range stop that control without a file write.
+The selected ceiling must be a canonical positive decimal integer no greater than
+2147483647; input variables and cached facts are not rewritten.
+
+Existing-account discovery additionally includes empty and `-1` unlimited maximum
+ages within the original account filters. Positive shadow values are decimal and
+remain independent of the login.defs value. A preflight rejects zero, malformed or
+out-of-range values and duplicate applicable account records before any account or
+password-date mutation. The controls run separately: a later account diagnostic
+does not roll back an earlier login.defs change. Existing user exclusions and
+mutation gates remain in place.
+
+The existing rule/category switches, `rhel7stig_disruption_high`,
+`rhel7stig_audit_disruptive` and check-mode behavior are unchanged. Existing-account
+remediation retains its prior password-date reset only for accounts actually selected
+for tightening; review that behavior before
+applying it to real accounts. The separate audit content checks the official
+benchmark requirement, not an arbitrary stricter site-policy value.
+
 ## Optional Goss auditing
 
 The inherited role integrates with the separate upstream [ansible-lockdown/RHEL7-STIG-Audit](https://github.com/ansible-lockdown/RHEL7-STIG-Audit) repository and [Goss](https://github.com/goss-org/goss). This community fork does not own or maintain that audit repository.
