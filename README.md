@@ -16,7 +16,9 @@ The inherited role targets **DISA RHEL 7 STIG Version 3, Release 15**, dated Jul
 
 The starting code is the upstream V3R15 baseline, whose `main` and `devel` trees matched when this fork was established. Upstream release tag `2.0.0` points to commit `b6df58de076e62ae6f34a24e1896aa9a6a924db5`. Inherited tags and historical changelog headings are upstream history, not community releases.
 
-**Community release 2.1.0** is the first community release after upstream `2.0.0`. It includes 27 runtime fixes covering authentication, permissions, boot configuration, auditing, desktop controls and networking, plus independent community documentation and static CI. The benchmark remains V3R15. See [ChangeLog.md](ChangeLog.md) for the changes and validation limits.
+**Community release 2.1.1** corrects maximum password-age handling for new and existing accounts. The configured value is a ceiling: shorter valid local limits are preserved, and both controls use the same setting. The default remains 60 days and the benchmark remains V3R15. See [ChangeLog.md](ChangeLog.md) for the changes and validation limits.
+
+Community release `2.1.0` was the first community release after upstream `2.0.0`, with 27 runtime fixes, independent community documentation and static CI.
 
 ## Community support and contributions
 
@@ -50,7 +52,7 @@ roles:
   - name: rhel7_stig
     src: "<repository>"
     scm: git
-    version: "2.1.0"
+    version: "2.1.1"
 ```
 
 ```sh
@@ -172,7 +174,7 @@ Optional [pre-commit hooks](.pre-commit-config.yaml) provide additional local ch
 
 ## Known limitations and current work
 
-Release 2.1.0 corrects the documented defects and includes focused regression tests of actual role tasks, handlers and templates. Container checks cover file contents and metadata, task selection, notifications and available native configuration parsers. Controlled commands are used where containers cannot exercise host facilities.
+Release 2.1.1 adds focused native password-aging validation to the corrections released in 2.1.0. The password-aging checks execute the selected role tasks and original category/remediation wrappers with native account tools; they cover shorter-policy preservation, tightening, invalid values, repeat runs and disabled paths. The earlier regressions cover file contents and metadata, task selection, notifications and available native configuration parsers. Controlled commands are used where containers cannot exercise host facilities.
 
 These checks do not establish full-role convergence, firmware boot, kernel FIPS or NFS behavior, interactive login, physical smartcard or wireless behavior, or STIG compliance. Validate those paths on a representative disposable host. Legacy operating-system and Python dependencies, unsupported full-role check mode and the separate audit integration still apply.
 
