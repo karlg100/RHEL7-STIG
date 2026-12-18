@@ -594,6 +594,9 @@ rhel7stig_logon_banner_nice: |
     Agreement for details.
 
 # Password complexity settings
+# difok: 8 is a minimum and preserves stronger positive main/PAM settings.
+# Other signed integer values are explicit policy overrides, including 0.
+# The EL7 policy uses the main file; libpwquality 1.2.3 does not read snippets.
 rhel7stig_password_complexity:
     ucredit: -1
     lcredit: -1

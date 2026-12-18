@@ -185,3 +185,30 @@ Report reproducible problems through [this fork's issue tracker](https://github.
 This repository originates from [Sam Doran's STIG role](https://github.com/samdoran/ansible-role-stig) and the work of MindPoint Group / Ansible Lockdown and its contributors, including Josh Springer, Daniel Shepherd, Bas Meijeri, James Cassell, Mike Renfro, DFed, George Nalen and Mark Bolwell.
 
 The community fork preserves that history and the [original license](LICENSE).
+
+### Changed-character password policy (RHEL-07-010160)
+
+The default `rhel7stig_password_complexity.difok: 8` is a minimum. The role
+retains a stronger positive value found in the main pwquality file or an active
+`pam_pwquality.so` argument in `system-auth` or `password-auth`. It writes one
+main-file assignment and removes those PAM arguments so they cannot override
+the selected policy. Duplicate assignments and their comments are reconciled;
+unrelated settings, existing permissions and PAM symlinks are retained.
+
+The preceding RHEL-07-010119 module task retains existing difok arguments,
+including when RHEL-07-010160 is disabled. This prevents that task from
+erasing a stronger setting before the changed-character policy is assessed.
+
+A native value other than 8 is an explicit policy override, including 0.
+Signed decimal strings and integers in the EL7 library's supported range are
+accepted; booleans, fractional values and invalid strings fail before writes.
+An explicit 8 has the same preservation behavior as the default. To lower a
+previously stronger requirement to 8, remove that stronger local policy before
+applying the role. Values below 8 are policy exceptions, not STIG compliance.
+
+The supported EL7 libpwquality 1.2.3 package reads the main file and ignores
+`pwquality.conf.d` snippets, which this control leaves unchanged. Custom PAM
+services outside the two standard stacks, later authconfig changes, and other
+libpwquality versions require separate review. The control does not add a PAM
+module to a missing stack; RHEL-07-010119 owns that requirement. Disabling
+RHEL-07-010160, CAT II patching or remediation leaves this policy unchanged.

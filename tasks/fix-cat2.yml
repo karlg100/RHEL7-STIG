@@ -352,13 +352,7 @@
       - V-204405
       - pamd
 
-- name: "MEDIUM | RHEL-07-010119 | PATCH | The Red Hat Enterprise Linux operating system must be configured so that when passwords are changed or new passwords are established, pwquality must be used."
-  ansible.builtin.lineinfile:
-      create: true
-      dest: /etc/pam.d/system-auth
-      regexp: '^#?password\s+(required|requisite) pam_pwquality.so retry'
-      line: password requisite pam_pwquality.so retry=3
-      mode: '0644'
+- name: "MEDIUM | RHEL-07-010119 | PATCH | Configure pwquality without discarding difok policy"
   when:
       - rhel_07_010119
   tags:
@@ -369,6 +363,17 @@
       - SV-204406r982195_rule
       - V-204406
       - pamd
+  block:
+      - name: "MEDIUM | RHEL-07-010119 | AUDIT | Read existing PAM policy"
+        ansible.builtin.slurp:
+            src: /etc/pam.d/system-auth
+        register: rhel7stig_pwquality_pam
+
+      - name: "MEDIUM | RHEL-07-010119 | PATCH | Configure pwquality and retain difok arguments"
+        ansible.builtin.lineinfile:
+            dest: /etc/pam.d/system-auth
+            regexp: '^#?password\s+(required|requisite) pam_pwquality.so retry'
+            line: "password requisite pam_pwquality.so retry=3{{ rhel7stig_pwquality_pam.content | b64decode | rhel7stig_difok_arguments }}"
 
 - name: "MEDIUM | RHEL-07-010120 | PATCH | The Red Hat Enterprise Linux operating system must be configured so that when passwords are changed or new passwords are established, the new password must contain at least one upper-case character."
   ansible.builtin.lineinfile:
@@ -441,13 +446,7 @@
       - V-204410
       - pwquality
 
-- name: "MEDIUM | RHEL-07-010160 | PATCH | The Red Hat Enterprise Linux operating system must be configured so that when passwords are changed a minimum of eight of the total number of characters must be changed."
-  ansible.builtin.lineinfile:
-      create: true
-      dest: /etc/security/pwquality.conf
-      regexp: '^#?\s*difok'
-      line: "difok = {{ rhel7stig_password_complexity.difok | default('8') }}"
-      mode: '0644'
+- name: "MEDIUM | RHEL-07-010160 | PATCH | Require changed password characters without weakening stronger policy"
   when:
       - rhel_07_010160
   tags:
@@ -458,6 +457,65 @@
       - SV-204411r982198_rule
       - V-204411
       - pwquality
+  block:
+      - name: "MEDIUM | RHEL-07-010160 | AUDIT | Inspect policy files"
+        ansible.builtin.stat:
+            path: "{{ item }}"
+            follow: true
+        loop:
+            - /etc/security/pwquality.conf
+            - /etc/pam.d/system-auth
+            - /etc/pam.d/password-auth
+        register: rhel7stig_difok_files
+
+      - name: "MEDIUM | RHEL-07-010160 | AUDIT | Read existing policy"
+        ansible.builtin.slurp:
+            src: "{{ item.item }}"
+        loop: "{{ rhel7stig_difok_files.results }}"
+        when: item.stat.exists
+        register: rhel7stig_difok_contents
+
+      - name: "MEDIUM | RHEL-07-010160 | AUDIT | Initialize policy inputs"
+        ansible.builtin.set_fact:
+            rhel7stig_difok_main: ''
+            rhel7stig_difok_pam: {}
+
+      - name: "MEDIUM | RHEL-07-010160 | AUDIT | Collect main policy"
+        ansible.builtin.set_fact:
+            rhel7stig_difok_main: "{{ item.content | b64decode }}"
+        loop: "{{ rhel7stig_difok_contents.results }}"
+        when:
+            - item.content is defined
+            - item.item.item == '/etc/security/pwquality.conf'
+
+      - name: "MEDIUM | RHEL-07-010160 | AUDIT | Collect PAM overrides"
+        ansible.builtin.set_fact:
+            rhel7stig_difok_pam: "{{ rhel7stig_difok_pam | combine({item.item.item: item.content | b64decode}) }}"
+        loop: "{{ rhel7stig_difok_contents.results }}"
+        when:
+            - item.content is defined
+            - item.item.item != '/etc/security/pwquality.conf'
+
+      - name: "MEDIUM | RHEL-07-010160 | AUDIT | Select the configured policy"
+        ansible.builtin.set_fact:
+            rhel7stig_difok_policy: >-
+                {{ rhel7stig_difok_main | rhel7stig_difok_policy(
+                   rhel7stig_difok_pam, rhel7stig_password_complexity.difok | default(8)) }}
+
+      - name: "MEDIUM | RHEL-07-010160 | PATCH | Write one main policy assignment"
+        ansible.builtin.copy:
+            dest: /etc/security/pwquality.conf
+            content: "{{ rhel7stig_difok_policy.main }}"
+            mode: "{{ rhel7stig_difok_files.results[0].stat.mode | default('0644') }}"
+            follow: true
+
+      - name: "MEDIUM | RHEL-07-010160 | PATCH | Remove conflicting PAM arguments"
+        ansible.builtin.copy:
+            dest: "{{ item.key }}"
+            content: "{{ item.value }}"
+            mode: "{{ (rhel7stig_difok_files.results | selectattr('item', 'equalto', item.key) | first).stat.mode }}"
+            follow: true
+        loop: "{{ rhel7stig_difok_policy.pam | dict2items }}"
 
 - name: "MEDIUM | RHEL-07-010170 | PATCH | The Red Hat Enterprise Linux operating system must be configured so that when passwords are changed a minimum of four character classes must be changed."
   ansible.builtin.lineinfile:
